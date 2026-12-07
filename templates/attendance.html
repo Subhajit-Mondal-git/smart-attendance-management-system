@@ -1,0 +1,252 @@
+
+{% extends "base.html" %}
+
+{% block title %}Daily Attendance{% endblock %}
+
+{% block head %}
+<style>
+    .page-heading {
+        margin-bottom: 22px;
+    }
+
+    .page-heading h1 {
+        font-size: 28px;
+        margin-bottom: 8px;
+    }
+
+    .page-heading p {
+        color: #64748b;
+    }
+
+    .date-section {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .date-section input {
+        min-width: 180px;
+    }
+
+    .stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 15px;
+        margin-bottom: 20px;
+    }
+
+    .stat-card {
+        background: white;
+        padding: 20px;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+    }
+
+    .stat-card h3 {
+        color: #64748b;
+        font-size: 14px;
+        margin-bottom: 10px;
+    }
+
+    .stat-card p {
+        font-size: 27px;
+        font-weight: bold;
+    }
+
+    .student-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 15px;
+    }
+
+    .student-table th,
+    .student-table td {
+        padding: 15px 10px;
+        text-align: left;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+    .student-table th {
+        background: #f8fafc;
+        font-size: 13px;
+        color: #475569;
+    }
+
+    .status-options {
+        display: flex;
+        gap: 15px;
+        flex-wrap: wrap;
+    }
+
+    .status-options label {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        cursor: pointer;
+        font-size: 14px;
+    }
+
+    .save-button {
+        margin-top: 22px;
+        width: 100%;
+        padding: 14px;
+        font-weight: bold;
+    }
+
+    .empty-message {
+        text-align: center;
+        padding: 30px;
+        color: #64748b;
+    }
+
+    @media(max-width: 650px) {
+        .stats {
+            grid-template-columns: 1fr;
+        }
+
+        .student-table th,
+        .student-table td {
+            padding: 12px 7px;
+            font-size: 12px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="page-heading">
+    <h1>Daily Attendance</h1>
+    <p>Manage and record student attendance.</p>
+</div>
+
+<div class="card">
+    <h3 style="margin-bottom:15px;">Select Attendance Date</h3>
+
+    <form method="GET" action="{{ url_for('attendance') }}"
+          class="date-section">
+
+        <input
+            type="date"
+            name="date"
+            value="{{ selected_date }}"
+            required
+        >
+
+        <button type="submit">View Date</button>
+    </form>
+</div>
+
+<div class="stats">
+
+    <div class="stat-card">
+        <h3>Total Students</h3>
+        <p>{{ students|length }}</p>
+    </div>
+
+    <div class="stat-card">
+        <h3>Present</h3>
+        <p style="color:#16a34a;">{{ present_count }}</p>
+    </div>
+
+    <div class="stat-card">
+        <h3>Absent</h3>
+        <p style="color:#dc2626;">{{ absent_count }}</p>
+    </div>
+
+</div>
+
+<div class="card">
+
+    <h3>Mark Student Attendance</h3>
+
+    <p style="color:#64748b; margin-top:8px;">
+        Date: {{ selected_date }}
+    </p>
+
+    {% if students %}
+
+    <form method="POST" action="{{ url_for('attendance') }}">
+
+        <input
+            type="hidden"
+            name="attendance_date"
+            value="{{ selected_date }}"
+        >
+
+        <div style="overflow-x:auto;">
+
+            <table class="student-table">
+
+                <thead>
+                    <tr>
+                        <th>Roll Number</th>
+                        <th>Student Name</th>
+                        <th>Attendance Status</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for student in students %}
+
+                    <tr>
+                        <td>{{ student["roll_number"] }}</td>
+
+                        <td>{{ student["name"] }}</td>
+
+                        <td>
+                            <div class="status-options">
+
+                                <label>
+                                    <input
+                                        type="radio"
+                                        name="status_{{ student['id'] }}"
+                                        value="Present"
+                                        {% if attendance_records.get(student["id"]) == "Present" %}checked{% endif %}
+                                        required
+                                    >
+                                    <span style="color:#16a34a;">Present</span>
+                                </label>
+
+                                <label>
+                                    <input
+                                        type="radio"
+                                        name="status_{{ student['id'] }}"
+                                        value="Absent"
+                                        {% if attendance_records.get(student["id"]) == "Absent" %}checked{% endif %}
+                                    >
+                                    <span style="color:#dc2626;">Absent</span>
+                                </label>
+
+                            </div>
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <button type="submit" class="save-button">
+            Save Attendance
+        </button>
+
+    </form>
+
+    {% else %}
+
+    <div class="empty-message">
+        <h3>No Students Found</h3>
+        <p>Please register students before marking attendance.</p>
+    </div>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}

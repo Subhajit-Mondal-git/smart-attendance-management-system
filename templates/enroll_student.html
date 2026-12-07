@@ -1,0 +1,370 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Subject Enrollment | Smart Attendance</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f1f5f9;
+            color: #1e293b;
+            padding: 30px 16px;
+        }
+
+        .container {
+            max-width: 650px;
+            margin: 40px auto;
+            background: white;
+            padding: 35px;
+            border-radius: 14px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.06);
+        }
+
+        h1 {
+            margin-bottom: 10px;
+            color: #172554;
+        }
+
+        h3 {
+            color: #172554;
+            margin-bottom: 10px;
+        }
+
+        .description {
+            color: #64748b;
+            line-height: 1.6;
+            margin-bottom: 28px;
+        }
+
+        label {
+            display: block;
+            margin: 20px 0 8px;
+            font-weight: bold;
+        }
+
+        select {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 15px;
+            background: white;
+        }
+
+        button {
+            width: 100%;
+            margin-top: 18px;
+            padding: 14px;
+            border: none;
+            border-radius: 8px;
+            background: #2563eb;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        .view-btn {
+            background: #0f766e;
+        }
+
+        .view-btn:hover {
+            background: #115e59;
+        }
+
+        .message {
+            padding: 13px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            background: #eff6ff;
+            color: #1e40af;
+            line-height: 1.5;
+        }
+
+        .student-info {
+            margin-top: 25px;
+            padding: 20px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+        }
+
+        .student-info p {
+            color: #64748b;
+            margin-top: 6px;
+        }
+
+        .subject-list {
+            margin: 15px 0 0 20px;
+            line-height: 2;
+        }
+
+        .subject-list li {
+            color: #334155;
+        }
+
+        .empty {
+            padding: 15px;
+            margin-top: 15px;
+            background: #fff7ed;
+            color: #9a3412;
+            border-radius: 8px;
+            line-height: 1.6;
+        }
+
+        .assign-section {
+            margin-top: 25px;
+            padding-top: 22px;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .back {
+            display: inline-block;
+            margin-top: 25px;
+            color: #2563eb;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .back:hover {
+            text-decoration: underline;
+        }
+
+        @media (max-width: 500px) {
+            .container {
+                padding: 22px;
+                margin: 15px auto;
+            }
+        }
+
+        .subject-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            padding: 12px;
+            margin-bottom: 10px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+        }
+
+        .remove-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .remove-btn:hover {
+            background: #b02a37;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>📚 Subject Enrollment</h1>
+
+    <p class="description">
+        Select a registered student to view their existing subjects
+        and assign additional subjects.
+    </p>
+
+    <!-- Flash messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="message">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endwith %}
+
+
+    {% if students and subjects %}
+
+        <!-- FORM 1: Select student -->
+        <form method="GET" action="{{ url_for('enroll_student') }}">
+
+            <label for="student_id">Select Student</label>
+
+            <select name="student_id" id="student_id" required>
+
+                <option value="">Choose a student</option>
+
+                {% for student in students %}
+
+                    <option value="{{ student.id }}"
+                        {% if selected_student_id == student.id %}selected{% endif %}>
+
+                        {{ student.name }}
+
+                        {% if student.roll_number %}
+                            — {{ student.roll_number }}
+                        {% endif %}
+
+                    </option>
+
+                {% endfor %}
+
+            </select>
+
+            <button type="submit" class="view-btn">
+                🔍 View Assigned Subjects
+            </button>
+
+        </form>
+
+
+        <!-- Display selected student's information -->
+        {% if selected_student %}
+
+            <div class="student-info">
+
+                <h3>👤 {{ selected_student.name }}</h3>
+
+                <p>
+                    Roll Number:
+                    {{ selected_student.roll_number or 'Not assigned' }}
+                </p>
+
+                <p>
+                    Email:
+                    {{ selected_student.email }}
+                </p>
+
+                <p style="margin-top:15px; font-weight:bold; color:#334155;">
+                    Already Assigned Subjects
+                </p>
+
+
+                <!-- Existing subject list -->
+                {% if assigned_subjects %}
+
+                    <ul class="subject-list">
+
+                        {% for subject in assigned_subjects %}
+                            <li class="subject-item">
+                                <div>
+                                    <strong>{{ subject.name }}</strong>
+                                    — {{ subject.teacher_name }}
+                                </div>
+
+                                <form method="POST"
+                                    action="{{ url_for('remove_student_subject',
+                                                        student_id=selected_student.id,
+                                                        subject_id=subject.id) }}"
+                                    onsubmit="return confirm('Are you sure you want to remove this subject?');">
+
+                                    <button type="submit" class="remove-btn">
+                                        Remove
+                                    </button>
+                                </form>
+                            </li>
+                        {% endfor %}
+
+                    </ul>
+
+                {% else %}
+
+                    <div class="empty">
+                        No subjects assigned to this student yet.
+                    </div>
+
+                {% endif %}
+
+            </div>
+
+
+            <!-- FORM 2: Assign a new subject -->
+            <div class="assign-section">
+
+                <h3>➕ Assign a New Subject</h3>
+
+                <form method="POST">
+
+                    <input type="hidden"
+                           name="student_id"
+                           value="{{ selected_student.id }}">
+
+                    <label for="subject_id">Select Subject</label>
+
+                    <select name="subject_id" id="subject_id" required>
+
+                        <option value="">Choose a subject</option>
+
+                        {% for subject in subjects %}
+
+                            <option value="{{ subject.id }}">
+
+                                {{ subject.name }}
+
+                                {% if subject.teacher_name is defined %}
+                                    — {{ subject.teacher_name }}
+                                {% endif %}
+
+                            </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                    <button type="submit">
+                        📚 Assign Student to Subject
+                    </button>
+
+                </form>
+
+            </div>
+
+        {% else %}
+
+            <div class="empty">
+                Please select a student and click
+                "View Assigned Subjects" to continue.
+            </div>
+
+        {% endif %}
+
+
+    {% elif not students %}
+
+        <div class="empty">
+            No registered students found.
+            Register students before enrolling them.
+        </div>
+
+    {% elif not subjects %}
+
+        <div class="empty">
+            No subjects are available.
+            Please assign a teaching subject first.
+        </div>
+
+    {% endif %}
+
+
+    <a href="{{ url_for('dashboard') }}" class="back">
+        ← Back to Dashboard
+    </a>
+
+</div>
+
+</body>
+</html>

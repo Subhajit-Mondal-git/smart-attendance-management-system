@@ -1,0 +1,412 @@
+
+/* =================================
+   SMART ATTENDANCE SYSTEM
+   GLOBAL STYLES
+================================= */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, Helvetica, sans-serif;
+    background: #f3f6fb;
+    color: #1e293b;
+    min-height: 100vh;
+    line-height: 1.5;
+}
+
+header {
+    background: #172554;
+    color: white;
+    padding: 18px 6%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+header h2 {
+    font-size: 21px;
+    font-weight: 700;
+}
+
+nav {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+nav a {
+    color: white;
+    text-decoration: none;
+    font-size: 14px;
+    transition: color 0.2s;
+}
+
+nav a:hover {
+    color: #93c5fd;
+}
+
+.container {
+    width: 92%;
+    max-width: 1100px;
+    margin: 35px auto;
+}
+
+/* =================================
+   FLASH MESSAGES
+================================= */
+
+.flash {
+    padding: 13px 16px;
+    margin-bottom: 15px;
+    border-radius: 8px;
+    background: #dbeafe;
+    color: #1e40af;
+}
+
+.flash.error {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.flash.success {
+    background: #dcfce7;
+    color: #166534;
+}
+
+/* =================================
+   BUTTONS
+================================= */
+
+button,
+.btn {
+    display: inline-block;
+    background: #2563eb;
+    color: white;
+    border: none;
+    padding: 11px 18px;
+    border-radius: 7px;
+    cursor: pointer;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+    transition: 0.2s;
+}
+
+button:hover,
+.btn:hover {
+    background: #1d4ed8;
+}
+
+/* =================================
+   CARDS
+================================= */
+
+.card {
+    background: white;
+    padding: 24px;
+    border-radius: 12px;
+    box-shadow: 0 3px 15px rgba(0, 0, 0, 0.05);
+    margin-bottom: 20px;
+}
+
+.card h3 {
+    margin-bottom: 10px;
+}
+
+/* =================================
+   FORMS
+================================= */
+
+input,
+select,
+textarea {
+    padding: 11px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    font-family: inherit;
+    font-size: 14px;
+    background: white;
+    color: #1e293b;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+/* =================================
+   TABLES
+================================= */
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th,
+td {
+    padding: 14px 12px;
+    text-align: left;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+th {
+    background: #f8fafc;
+    color: #475569;
+    font-size: 13px;
+}
+
+/* =================================
+   FOOTER
+================================= */
+
+footer {
+    text-align: center;
+    padding: 20px;
+    color: #64748b;
+    font-size: 13px;
+}
+
+/* =================================
+   ATTENDANCE PAGE
+================================= */
+
+.page-heading {
+    margin-bottom: 22px;
+}
+
+.page-heading h1 {
+    font-size: 28px;
+    margin-bottom: 8px;
+    color: #172554;
+}
+
+.page-heading p {
+    color: #64748b;
+}
+
+.date-section {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.date-section input {
+    min-width: 190px;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    margin-bottom: 20px;
+}
+
+.stat-card {
+    background: white;
+    padding: 22px;
+    border-radius: 12px;
+    box-shadow: 0 3px 15px rgba(0, 0, 0, 0.05);
+    border-left: 4px solid #2563eb;
+}
+
+.stat-card h3 {
+    color: #64748b;
+    font-size: 14px;
+    font-weight: 500;
+    margin-bottom: 10px;
+}
+
+.stat-card p {
+    font-size: 29px;
+    font-weight: 700;
+    color: #172554;
+}
+
+.student-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+}
+
+.student-table th,
+.student-table td {
+    padding: 15px 12px;
+    text-align: left;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.student-table th {
+    background: #f8fafc;
+    font-size: 13px;
+    color: #475569;
+}
+
+.student-table tbody tr:hover {
+    background: #f8fafc;
+}
+
+.status-options {
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+}
+
+.status-options label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.status-options input[type="radio"] {
+    accent-color: #2563eb;
+    cursor: pointer;
+}
+
+.save-button {
+    margin-top: 22px;
+    width: 100%;
+    padding: 14px;
+    font-weight: bold;
+    font-size: 15px;
+}
+
+.empty-message {
+    text-align: center;
+    padding: 35px;
+    color: #64748b;
+}
+
+/* =================================
+   RESPONSIVE DESIGN
+================================= */
+
+@media (max-width: 650px) {
+    header {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 18px 5%;
+    }
+
+    nav {
+        gap: 12px;
+    }
+
+    .container {
+        width: 95%;
+        margin: 20px auto;
+    }
+
+    .card {
+        padding: 16px;
+    }
+
+    .stats {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .page-heading h1 {
+        font-size: 23px;
+    }
+
+    .student-table th,
+    .student-table td {
+        padding: 11px 7px;
+        font-size: 12px;
+    }
+
+    .status-options {
+        gap: 9px;
+    }
+
+    .date-section input {
+        width: 100%;
+    }
+}
+
+/* Attendance Progress Bar */
+
+.attendance-progress {
+    width: 100%;
+    height: 14px;
+    border: none;
+    border-radius: 20px;
+    overflow: hidden;
+    appearance: none;
+    -webkit-appearance: none;
+}
+
+.attendance-progress::-webkit-progress-bar {
+    background: #e2e8f0;
+    border-radius: 20px;
+}
+
+.attendance-progress::-webkit-progress-value {
+    background: #16a34a;
+    border-radius: 20px;
+}
+
+.attendance-progress::-moz-progress-bar {
+    background: #16a34a;
+    border-radius: 20px;
+}
+
+
+/* MONTHLY ATTENDANCE OVERVIEW */
+
+.report-no-record {
+    color: #64748b;
+    font-weight: 600;
+    font-size: 13px;
+}
+
+.report-present,
+.report-absent {
+    font-weight: 600;
+}
+
+.student-table td strong {
+    color: #172554;
+}
+
+.student-table tbody tr:hover {
+    background: #f1f5f9;
+}
+
+.attendance-progress {
+    width: 100%;
+    height: 18px;
+    border: none;
+    border-radius: 20px;
+    overflow: hidden;
+    appearance: none;
+    -webkit-appearance: none;
+}
+
+.attendance-progress::-webkit-progress-bar {
+    background: #e8edf4;
+    border-radius: 20px;
+}
+
+.attendance-progress::-webkit-progress-value {
+    background: #2563eb;
+    border-radius: 20px;
+}
+
+.attendance-progress::-moz-progress-bar {
+    background: #2563eb;
+    border-radius: 20px;
+}

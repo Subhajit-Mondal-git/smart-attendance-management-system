@@ -1,0 +1,144 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Teacher/Admin | Smart Attendance</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f7fb;
+            color: #263445;
+            padding: 25px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 50px auto;
+            background: white;
+            padding: 30px;
+            border-radius: 14px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.06);
+        }
+
+        h1 {
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #718096;
+            margin-bottom: 25px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #dce3ed;
+            border-radius: 8px;
+            font-size: 15px;
+        }
+
+        .save-btn {
+            width: 100%;
+            padding: 13px;
+            background: #263b80;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .back-btn {
+            display: block;
+            text-align: center;
+            margin-top: 18px;
+            color: #263b80;
+            text-decoration: none;
+        }
+
+        .flash {
+            padding: 12px;
+            margin-bottom: 15px;
+            background: #fee2e2;
+            color: #b91c1c;
+            border-radius: 8px;
+        }
+
+        .success {
+            background: #dcfce7;
+            color: #15803d;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Edit Teacher/Admin</h1>
+
+    <p class="subtitle">
+        Update account information.
+    </p>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="flash {% if category == 'success' %}success{% endif %}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endwith %}
+
+    <form method="POST">
+
+        <div class="form-group">
+            <label>Full Name</label>
+            <input type="text" name="name"
+                   value="{{ teacher.name }}" required>
+        </div>
+
+        <div class="form-group">
+            <label>Email Address</label>
+            <input type="email" name="email"
+                   value="{{ teacher.email }}" required>
+        </div>
+
+        <div class="form-group">
+            <label>Teaching Subject</label>
+            <input type="text" name="subject"
+                   value="{{ teacher.subject or '' }}" required>
+        </div>
+
+        <button type="submit" class="save-btn">
+            Save Changes
+        </button>
+
+    </form>
+
+    <a href="{{ url_for('teacher_management') }}" class="back-btn">
+        ← Back to Teacher Management
+    </a>
+
+</div>
+
+</body>
+</html>

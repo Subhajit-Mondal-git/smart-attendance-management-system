@@ -1,0 +1,524 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Student Management | Smart Attendance</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f1f5f9;
+            color: #1e293b;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        h1 {
+            color: #172554;
+            font-size: 27px;
+        }
+
+        .header p {
+            color: #64748b;
+            margin-top: 7px;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            display: inline-block;
+            text-decoration: none;
+            padding: 12px 17px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .primary {
+            background: #2563eb;
+            color: white;
+        }
+
+        .secondary {
+            background: white;
+            color: #2563eb;
+            border: 1px solid #cbd5e1;
+        }
+
+        .stats {
+            background: white;
+            padding: 24px;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 25px;
+            max-width: 300px;
+        }
+
+        .stats span {
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .stats h2 {
+            color: #2563eb;
+            font-size: 32px;
+            margin-top: 10px;
+        }
+
+        .table-container {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            border: 1px solid #e2e8f0;
+            overflow: hidden;
+        }
+
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .table-header h2 {
+            font-size: 19px;
+        }
+
+        #searchInput {
+            padding: 12px 15px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            width: 280px;
+            max-width: 100%;
+            outline: none;
+            font-size: 14px;
+        }
+
+        #searchInput:focus {
+            border-color: #2563eb;
+        }
+
+        .table-scroll {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 650px;
+        }
+
+        th, td {
+            padding: 16px 13px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 14px;
+        }
+
+        th {
+            background: #f8fafc;
+            color: #475569;
+            font-size: 12px;
+            text-transform: uppercase;
+        }
+
+        td {
+            color: #334155;
+        }
+
+        .student-name {
+            font-weight: bold;
+            color: #172554;
+        }
+
+        .roll {
+            background: #dbeafe;
+            color: #1d4ed8;
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 35px;
+            color: #64748b;
+        }
+
+        .no-result {
+            display: none;
+            text-align: center;
+            padding: 25px;
+            color: #64748b;
+        }
+
+        @media(max-width: 600px) {
+            body {
+                padding: 15px;
+            }
+
+            .header {
+                align-items: flex-start;
+            }
+
+            .table-container {
+                padding: 15px;
+            }
+
+            #searchInput {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="header">
+
+        <div>
+            <h1>👨‍🎓 Student Management</h1>
+            <p>View and manage all registered students.</p>
+        </div>
+
+        <div class="buttons">
+            <a href="{{ url_for('dashboard') }}"
+               class="btn secondary">
+                ← Dashboard
+            </a>
+
+            <a href="{{ url_for('create_student') }}"
+               class="btn primary">
+                + Add Student
+            </a>
+        </div>
+
+    </div>
+
+    <div class="stats">
+        <span>Total Registered Students</span>
+        <h2>{{ total_students }}</h2>
+    </div>
+
+    <div class="table-container">
+
+        <div class="table-header">
+            <h2>All Students</h2>
+
+            <input
+                type="text"
+                id="searchInput"
+                placeholder="Search name, roll or email..."
+            >
+        </div>
+
+        {% if students %}
+
+        <div class="table-scroll">
+
+            <table id="studentTable">
+
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Student Name</th>
+                        <th>Roll Number</th>
+                        <th>Email Address</th>
+                        <th>Registration Date</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for student in students %}
+
+                    <tr>
+                        <td>{{ student.id }}</td>
+
+                        <td class="student-name">
+                            {{ student.name }}
+                        </td>
+
+                        <td>
+                            <span class="roll">
+                                {{ student.roll_number }}
+                            </span>
+                        </td>
+
+                        <td>{{ student.email }}</td>
+
+                        <td>{{ student['created_at'] }}</td>
+
+                        <td>
+                            <div style="display:flex;gap:8px;align-items:center;">
+
+                                <a href="{{ url_for('edit_student', student_id=student['id']) }}"
+                                    style="background:#2563eb;color:white;padding:8px 12px;
+                                    border-radius:6px;text-decoration:none;font-weight:bold;">
+                                    Edit
+                                </a>
+
+                                <button
+                                    type="button"
+                                    class="delete-btn"
+                                    data-id="{{ student['id'] }}"
+                                    data-name="{{ student['name']|e }}"
+                                    style="background:#dc2626;color:white;padding:8px 12px;
+                                    border:none;border-radius:6px;font-weight:bold;cursor:pointer;">
+                                    Delete
+                                </button>
+
+                            </div>
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <div class="no-result" id="noResult">
+            No matching students found.
+        </div>
+
+        {% else %}
+
+        <div class="empty">
+            <h3>No Students Registered Yet</h3>
+            <p>Add your first student to get started.</p>
+            <br>
+            <a href="{{ url_for('create_student') }}"
+               class="btn primary">
+                + Register First Student
+            </a>
+        </div>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+<script>
+    const searchInput = document.getElementById("searchInput");
+    const table = document.getElementById("studentTable");
+    const noResult = document.getElementById("noResult");
+
+    if (searchInput && table) {
+
+        searchInput.addEventListener("input", function() {
+
+            const searchValue = this.value.toLowerCase().trim();
+
+            const rows = table.querySelectorAll("tbody tr");
+            let visibleCount = 0;
+
+            rows.forEach(function(row) {
+
+                const rowText = row.innerText.toLowerCase();
+
+                if (rowText.includes(searchValue)) {
+                    row.style.display = "";
+                    visibleCount++;
+                } else {
+                    row.style.display = "none";
+                }
+
+            });
+
+            noResult.style.display =
+                visibleCount === 0 ? "block" : "none";
+
+        });
+
+    }
+</script>
+
+
+<!-- DELETE CONFIRMATION MODAL -->
+
+<div id="deleteModal" class="delete-modal">
+
+    <div class="delete-box">
+
+        <div class="delete-icon">🗑️</div>
+
+        <h2>Delete Student?</h2>
+
+        <p>
+            Are you sure you want to delete
+            <strong id="studentName"></strong>?
+        </p>
+
+        <p class="warning">
+            This action cannot be undone.
+        </p>
+
+        <div class="modal-buttons">
+
+            <button type="button" id="cancelDelete">
+                Cancel
+            </button>
+
+            <form id="deleteForm" method="POST">
+                <button type="submit" id="confirmDelete">
+                    Delete Student
+                </button>
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+<style>
+.delete-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.65);
+    z-index: 9999;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+
+.delete-box {
+    background: white;
+    width: 100%;
+    max-width: 420px;
+    padding: 30px;
+    border-radius: 16px;
+    text-align: center;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.2);
+}
+
+.delete-icon {
+    font-size: 45px;
+    margin-bottom: 15px;
+}
+
+.delete-box h2 {
+    color: #172554;
+    margin-bottom: 12px;
+}
+
+.delete-box p {
+    color: #64748b;
+    margin-bottom: 12px;
+    line-height: 1.5;
+}
+
+.delete-box .warning {
+    color: #dc2626;
+    font-size: 14px;
+}
+
+.modal-buttons {
+    display: flex;
+    gap: 12px;
+    margin-top: 25px;
+}
+
+.modal-buttons button {
+    padding: 12px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+    width: 100%;
+}
+
+#cancelDelete {
+    background: #e2e8f0;
+    color: #1e293b;
+}
+
+#confirmDelete {
+    background: #dc2626;
+    color: white;
+}
+
+.modal-buttons form {
+    flex: 1;
+}
+
+.modal-buttons > button {
+    flex: 1;
+}
+</style>
+
+<script>
+const deleteModal = document.getElementById("deleteModal");
+const studentName = document.getElementById("studentName");
+const deleteForm = document.getElementById("deleteForm");
+
+document.querySelectorAll(".delete-btn").forEach(button => {
+
+    button.addEventListener("click", function() {
+
+        const id = this.dataset.id;
+        const name = this.dataset.name;
+
+        studentName.textContent = name;
+
+        deleteForm.action = `/delete-student/${id}`;
+
+        deleteModal.style.display = "flex";
+    });
+
+});
+
+document.getElementById("cancelDelete").addEventListener("click", () => {
+    deleteModal.style.display = "none";
+});
+
+deleteModal.addEventListener("click", function(event) {
+    if (event.target === deleteModal) {
+        deleteModal.style.display = "none";
+    }
+});
+</script>
+</body>
+</html>
+
+
+</body>
+</html>

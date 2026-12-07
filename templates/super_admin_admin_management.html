@@ -1,0 +1,261 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Admin Management</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f3f5fa;
+            padding: 30px;
+            color: #1e293b;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 25px;
+        }
+
+        h1 {
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #64748b;
+        }
+
+        .back-btn {
+            text-decoration: none;
+            background: #1e293b;
+            color: white;
+            padding: 11px 18px;
+            border-radius: 8px;
+        }
+
+        .info {
+            background: #e0e7ff;
+            color: #3730a3;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+
+        .table-card {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 650px;
+        }
+
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        th {
+            background: #f8fafc;
+            color: #475569;
+        }
+
+        .badge {
+            padding: 6px 11px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .admin {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .teacher {
+            background: #e0e7ff;
+            color: #3730a3;
+        }
+
+        .appoint, .remove {
+            border: none;
+            padding: 9px 13px;
+            border-radius: 7px;
+            color: white;
+            cursor: pointer;
+        }
+
+        .appoint {
+            background: #2563eb;
+        }
+
+        .remove {
+            background: #dc2626;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 30px;
+            color: #64748b;
+        }
+
+        @media(max-width: 600px) {
+            body {
+                padding: 15px;
+            }
+
+            h1 {
+                font-size: 23px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="header">
+        <div>
+            <h1>🛡️ Admin Management</h1>
+            <p class="subtitle">
+                Appoint teachers as Admins or remove Admin appointments.
+            </p>
+        </div>
+
+        <a href="{{ url_for('dashboard') }}" class="back-btn">
+            ← Dashboard
+        </a>
+    </div>
+
+    <div class="info">
+        <strong>Super Admin Authority</strong><br>
+        Only the Super Admin can manage Admin appointments.
+        Appointing or removing an Admin will not delete their account
+        or change their teacher role.
+    </div>
+
+    <div class="table-card">
+
+        <h2 style="margin-bottom: 20px;">Teacher Accounts</h2>
+
+        {% if teachers %}
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Subject</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for teacher in teachers %}
+
+                <tr>
+                    <td>{{ teacher.name }}</td>
+                    <td>{{ teacher.email }}</td>
+                    <td>{{ teacher.subject or "Not assigned" }}</td>
+
+                    <td>
+                        {% if teacher.is_admin %}
+                            <span class="badge admin">Admin</span>
+                        {% else %}
+                            <span class="badge teacher">Teacher</span>
+                        {% endif %}
+                    </td>
+
+                    <td>
+
+                        {% if teacher.is_admin %}
+
+                        <form method="POST"
+                              onsubmit="return confirm('Remove this Admin appointment?');">
+
+                            <input type="hidden"
+                                   name="teacher_id"
+                                   value="{{ teacher.id }}">
+
+                            <input type="hidden"
+                                   name="action"
+                                   value="remove">
+
+                            <button type="submit" class="remove">
+                                Remove Admin
+                            </button>
+
+                        </form>
+
+                        {% else %}
+
+                        <form method="POST"
+                              onsubmit="return confirm('Appoint this teacher as Admin?');">
+
+                            <input type="hidden"
+                                   name="teacher_id"
+                                   value="{{ teacher.id }}">
+
+                            <input type="hidden"
+                                   name="action"
+                                   value="appoint">
+
+                            <button type="submit" class="appoint">
+                                Appoint Admin
+                            </button>
+
+                        </form>
+
+                        {% endif %}
+
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+        </table>
+
+        {% else %}
+
+            <div class="empty">
+                No teacher accounts found.
+            </div>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,886 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | Smart Attendance</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f1f5f9;
+            color: #1e293b;
+        }
+
+        .layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 250px;
+            flex-shrink: 0;
+            background: #172554;
+            color: white;
+            padding: 28px 18px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .brand {
+            font-size: 20px;
+            font-weight: bold;
+            padding: 0 12px 35px;
+        }
+
+        .brand span {
+            display: block;
+            color: #93c5fd;
+            font-size: 12px;
+            margin-top: 7px;
+            font-weight: normal;
+        }
+
+        .nav-title {
+            color: #94a3b8;
+            font-size: 11px;
+            padding: 12px;
+            letter-spacing: 1px;
+        }
+
+        .nav-link {
+            display: block;
+            color: #dbeafe;
+            text-decoration: none;
+            padding: 14px 12px;
+            border-radius: 8px;
+            margin-bottom: 6px;
+            font-size: 14px;
+        }
+
+        .nav-link:hover,
+        .nav-link.active {
+            background: #2563eb;
+            color: white;
+        }
+
+        .sidebar-bottom {
+            margin-top: auto;
+        }
+
+        .main {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .topbar {
+            background: white;
+            padding: 22px 35px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .topbar h2 {
+            font-size: 21px;
+        }
+
+        .profile {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .avatar {
+            width: 42px;
+            height: 42px;
+            background: #dbeafe;
+            color: #1d4ed8;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            font-weight: bold;
+            font-size: 18px;
+        }
+
+        .profile small {
+            display: block;
+            color: #64748b;
+            margin-top: 4px;
+            text-transform: capitalize;
+        }
+
+        .content {
+            padding: 35px;
+            max-width: 1300px;
+            margin: auto;
+        }
+
+        .welcome {
+            margin-bottom: 28px;
+        }
+
+        .welcome h1 {
+            font-size: 27px;
+            margin-bottom: 9px;
+        }
+
+        .welcome p {
+            color: #64748b;
+            line-height: 1.5;
+        }
+
+        .role-badge {
+            display: inline-block;
+            background: #dbeafe;
+            color: #1d4ed8;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            margin-top: 12px;
+            text-transform: capitalize;
+        }
+
+        .section-heading {
+            font-size: 18px;
+            margin: 30px 0 17px;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            transition: transform 0.2s;
+        }
+
+        .card:hover {
+            transform: translateY(-4px);
+        }
+
+
+        /* Clickable dashboard card */
+        a.card {
+            display: block;
+            text-decoration: none;
+            color: inherit;
+            cursor: pointer;
+        }
+
+        a.card h3,
+        a.card p {
+            text-decoration: none;
+        }
+
+
+        .card-icon {
+            width: 45px;
+            height: 45px;
+            display: grid;
+            place-items: center;
+            background: #dbeafe;
+            border-radius: 10px;
+            font-size: 23px;
+            margin-bottom: 18px;
+        }
+
+        .card h3 {
+            font-size: 16px;
+            margin-bottom: 9px;
+        }
+
+        .card p {
+            font-size: 13px;
+            line-height: 1.6;
+            color: #64748b;
+        }
+
+        .action {
+            display: inline-block;
+            margin-top: 20px;
+            color: #2563eb;
+            font-weight: bold;
+            font-size: 13px;
+            text-decoration: none;
+        }
+
+        .action:hover {
+            text-decoration: underline;
+        }
+
+        .notice {
+            margin-top: 30px;
+            padding: 20px;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 10px;
+            color: #1e40af;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 25px;
+            color: #94a3b8;
+            font-size: 12px;
+        }
+
+        .subject-banner {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            background: linear-gradient(135deg, #172554, #2563eb);
+            color: white;
+            padding: 25px;
+            border-radius: 14px;
+            margin: 22px 0;
+            box-shadow: 0 5px 18px rgba(37, 99, 235, 0.15);
+        }
+
+        .subject-label {
+            font-size: 12px;
+            letter-spacing: 1.5px;
+            opacity: 0.8;
+            font-weight: bold;
+        }
+
+        .subject-banner h2 {
+            font-size: 26px;
+            margin: 10px 0;
+        }
+
+        .subject-banner p {
+            font-size: 14px;
+            opacity: 0.85;
+            color: white;
+        }
+
+        .subject-banner a {
+            background: white;
+            color: #1d4ed8;
+            text-decoration: none;
+            padding: 12px 18px;
+            border-radius: 8px;
+            font-weight: bold;
+        }
+
+        .subject-banner a:hover {
+            background: #dbeafe;
+        }
+
+        .stat-value {
+            font-size: 30px;
+            font-weight: bold;
+            color: #1d4ed8;
+            margin-top: 12px;
+        }
+
+        .alert-box {
+            padding: 22px;
+            border-radius: 10px;
+            margin: 20px 0;
+            line-height: 1.7;
+        }
+
+        .alert-danger {
+            background: #fee2e2;
+            border-left: 6px solid #dc2626;
+            color: #991b1b;
+        }
+
+        .alert-success {
+            background: #dcfce7;
+            border-left: 6px solid #16a34a;
+            color: #166534;
+        }
+
+        @media(max-width: 900px) {
+            .sidebar {
+                width: 210px;
+            }
+
+            .content {
+                padding: 24px;
+            }
+
+            .cards {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media(max-width: 600px) {
+            .layout {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                padding: 18px;
+            }
+
+            .brand {
+                padding-bottom: 15px;
+            }
+
+            .sidebar-bottom {
+                margin-top: 10px;
+            }
+
+            .topbar {
+                padding: 18px;
+            }
+
+            .content {
+                padding: 22px 16px;
+            }
+
+            .cards {
+                grid-template-columns: 1fr;
+            }
+
+            .welcome h1 {
+                font-size: 23px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="layout">
+
+    <aside class="sidebar">
+
+        <div class="brand">
+            🎓 Smart Attendance
+            <span>Management System</span>
+        </div>
+
+        <div class="nav-title">MAIN MENU</div>
+
+        <a href="{{ url_for('dashboard') }}"
+           class="nav-link active">
+            🏠 Dashboard
+        </a>
+
+
+        {% if role in ['teacher', 'admin'] %}
+
+            <a href="{{ url_for('create_student') }}"
+            class="nav-link">👨‍🎓 Add Student</a>
+
+            <a href="{{ url_for('students') }}"
+            class="nav-link">📋 Student List</a>
+
+            <a href="{{ url_for('attendance') }}"
+            class="nav-link">📅 Mark Attendance</a>
+
+            <a href="{{ url_for('exam_eligibility') }}"
+            class="nav-link">🎓 Exam Eligibility</a>
+
+            <a href="{{ url_for('teacher_subject') }}"
+            class="nav-link">📚 My Teaching Subject</a>
+
+            <a href="{{ url_for('enroll_student') }}"
+            class="nav-link">🧑‍🎓 Enroll Students</a>
+
+        {% endif %}
+
+        {% if role in ['admin', 'super_admin'] %}
+
+            <div class="nav-title">ADMINISTRATION</div>
+
+            <a href="{{ url_for('system_overview') }}"
+            class="nav-link">📊 System Overview</a>
+
+            {% if role == 'super_admin' %}
+                <a href="{{ url_for('enroll_student') }}"
+                class="nav-link">🧑‍🎓 Enroll Students</a>
+            {% endif %}
+
+            {% if role == 'admin' %}
+
+                <a href="{{ url_for('admin_create_teacher') }}"
+                class="nav-link">👨‍🏫 Create Teacher</a>
+
+            {% endif %}
+
+        {% endif %}
+
+
+        <div class="sidebar-bottom">
+            <div class="nav-title">ACCOUNT</div>
+
+            <a href="{{ url_for('logout') }}"
+               class="nav-link">🚪 Logout</a>
+        </div>
+
+    </aside>
+
+    <main class="main">
+
+        <header class="topbar">
+
+            <h2>Dashboard</h2>
+
+            <div class="profile">
+
+                <div class="avatar">
+                    {{ name[0]|upper }}
+                </div>
+
+                <div>
+                    <strong>{{ name }}</strong>
+                    <small>{{ role|replace('_', ' ') }}</small>
+                </div>
+
+            </div>
+
+        </header>
+
+        <section class="content">
+
+            <div class="welcome">
+
+                <h1>Welcome, {{ name }}! 👋</h1>
+
+                <p>
+                    Welcome to your Smart Attendance Management System.
+                    Access the features available for your account.
+                </p>
+
+                <span class="role-badge">
+                    {{ role|replace('_', ' ') }} Account
+                </span>
+
+            </div>
+
+
+            <!-- TEACHER SUBJECT BANNER -->
+
+            {% if role in ['teacher', 'admin'] %}
+
+                <div class="subject-banner">
+
+                    <div>
+                        <span class="subject-label">
+                            YOUR TEACHING SUBJECT
+                        </span>
+
+                        <h2>📚 {{ subject }}</h2>
+
+                        <p>
+                            Your currently assigned teaching subject.
+                        </p>
+                    </div>
+
+                    <a href="{{ url_for('teacher_subject') }}">
+                        ✏️ Change Subject
+                    </a>
+
+                </div>
+
+            {% endif %}
+
+
+            <!-- TEACHER DASHBOARD -->
+
+            {% if role in ['teacher', 'admin'] %}
+
+                <h2 class="section-heading">
+                    Teacher Control Center
+                </h2>
+
+                <div class="cards">
+
+                    <div class="card">
+                        <div class="card-icon">👨‍🎓</div>
+                        <h3>Student Management</h3>
+
+                        <p>
+                            Add new students and manage student
+                            information in your attendance system.
+                        </p>
+
+                        <a class="action"
+                           href="{{ url_for('students') }}">
+                            View Students →
+                        </a>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-icon">📋</div>
+                        <h3>Attendance Management</h3>
+
+                        <p>
+                            Mark daily attendance for students and
+                            manage their attendance records.
+                        </p>
+
+                        <a class="action"
+                           href="{{ url_for('attendance') }}">
+                            Mark Attendance →
+                        </a>
+
+                        <a class="action"
+                           href="{{ url_for('attendance_reports') }}">
+                            Attendance Reports →
+                        </a>
+
+                        <a class="action"
+                           href="{{ url_for('monthly_attendance') }}">
+                            Monthly Overview →
+                        </a>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-icon">📊</div>
+                        <h3>Attendance Reports</h3>
+
+                        <p>
+                            View attendance percentages and generate
+                            student attendance reports.
+                        </p>
+
+                        <a class="action"
+                           href="{{ url_for('attendance_reports') }}">
+                            View Reports →
+                        </a>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-icon">🎓</div>
+                        <h3>Exam Eligibility</h3>
+
+                        <p>
+                            Check overall student attendance and identify
+                            students below the required 75% threshold.
+                        </p>
+
+                        <a class="action"
+                           href="{{ url_for('exam_eligibility') }}">
+                            Check Eligibility →
+                        </a>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-icon">📚</div>
+                        <h3>Student Enrollment</h3>
+
+                        <p>
+                            Enroll registered students into only the
+                            subjects they actually study.
+                        </p>
+
+                        <a class="action"
+                           href="{{ url_for('enroll_student') }}">
+                            Enroll Students →
+                        </a>
+                    </div>
+
+                </div>
+
+
+            <!-- STUDENT DASHBOARD -->
+
+            {% elif role == 'student' %}
+
+                {% if attendance_summary is defined and attendance_summary %}
+
+                    {% if attendance_summary.eligibility == 'Not Eligible' %}
+
+                        <div class="alert-box alert-danger">
+
+                            <h2>⚠️ Exam Eligibility Alert!</h2>
+
+                            <p>
+                                Your overall attendance is
+                                <strong>{{ attendance_summary.percentage }}%</strong>.
+                            </p>
+
+                            <p>
+                                Required attendance: <strong>75%</strong>.
+                            </p>
+
+                            <p>
+                                Your attendance is currently below
+                                the required percentage.
+                            </p>
+
+                            <p>
+                                Present: {{ attendance_summary.present }}
+                                |
+                                Absent: {{ attendance_summary.absent }}
+                                |
+                                Total: {{ attendance_summary.total }}
+                            </p>
+
+                        </div>
+
+                    {% elif attendance_summary.eligibility == 'Eligible' %}
+
+                        <div class="alert-box alert-success">
+
+                            <h2>✅ Exam Eligibility Status</h2>
+
+                            <p>
+                                Your overall attendance is
+                                <strong>{{ attendance_summary.percentage }}%</strong>.
+                            </p>
+
+                            <p>
+                                Congratulations! You meet the minimum
+                                75% attendance requirement.
+                            </p>
+
+                        </div>
+
+                    {% endif %}
+
+                {% endif %}
+
+                <h2 class="section-heading">Student Portal</h2>
+
+                <div class="cards">
+
+                    <div class="card">
+                        <div class="card-icon">📅</div>
+                        <h3>My Attendance</h3>
+
+                        <p>
+                            View your attendance records and daily
+                            attendance information.
+                        </p>
+
+                        <a class="action"
+                           href="{{ url_for('my_attendance') }}">
+                            View Attendance →
+                        </a>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-icon">📊</div>
+                        <h3>Attendance Summary</h3>
+
+                        <p>
+                            Check your attendance percentage and
+                            academic attendance progress.
+                        </p>
+
+                        <a class="action"
+                           href="{{ url_for('my_attendance_summary') }}">
+                            View Summary →
+                        </a>
+                    </div>
+
+                </div>
+
+
+            <!-- SUPER ADMIN DASHBOARD -->
+
+            {% elif role == 'super_admin' %}
+
+                <h2 class="section-heading">
+                    👑 Super Admin Control Center
+                </h2>
+
+                <div class="cards">
+
+
+                    <div class="card">
+                        <div class="card-icon">🛡️</div>
+
+                        <h3>Admin Management</h3>
+
+                        <p>
+                            Appoint new Admins and remove existing Admin appointments.
+                        </p>
+
+                        {% if role == "super_admin" %}
+                            <a class="action"
+                            href="{{ url_for('admin_management') }}">
+                                Manage Admins →
+                            </a>
+                        {% else %}
+                            <span class="action">Super Admin Only</span>
+                        {% endif %}
+                    </div>
+
+
+
+                    <a href="{{ url_for('teacher_management') }}" class="card">
+                        <div class="card-icon">👨‍🏫</div>
+                        <h3>Teacher Management</h3>
+
+                        <p>
+                            View and manage teacher accounts.
+                        </p>
+
+                        <span class="action">
+                            Manage Teachers →
+                        </span>
+                    </a>
+
+
+
+                    <a href="{{ url_for('super_admin_student_management') }}" class="card">
+                        <div class="card-icon">🎓</div>
+                        <h3>Student Management</h3>
+
+                        <p>
+                            View and manage all registered student accounts.
+                        </p>
+
+                        <span class="action">
+                            Manage Students →
+                        </span>
+                    </a>
+
+
+                    <div class="card">
+                        <div class="card-icon">📚</div>
+                        <h3>Student Enrollment</h3>
+
+                        <p>
+                            Enroll registered students into the subjects
+                            they actually study.
+                        </p>
+
+                        <a class="action"
+                           href="{{ url_for('enroll_student') }}">
+                            Enroll Students →
+                        </a>
+                    </div>
+
+                    <a href="{{ url_for('system_overview') }}" class="card">
+                        <div class="card-icon">📊</div>
+                        <h3>System Overview</h3>
+
+                        <p>View complete statistics of your attendance system.</p>
+
+                        <span class="action">View Overview →</span>
+                    </a>
+
+                    <div class="card">
+                        <div class="card-icon">👨‍🏫</div>
+                        <h3>Total Teachers</h3>
+
+                        <p>Teachers registered in the system</p>
+                        <div class="stat-value">
+                            {{ total_teachers }}
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-icon">🛡️</div>
+                        <h3>Total Admins</h3>
+
+                        <p>Currently appointed Admins</p>
+                        <div class="stat-value">
+                            {{ total_admins }}
+                        </div>
+                    </div>
+
+                </div>
+
+
+            <!-- ADMIN DASHBOARD -->
+
+            {% elif role == 'admin' %}
+
+                <h2 class="section-heading">
+                    ⚙️ Admin Control Center
+                </h2>
+
+                <div class="cards">
+
+                    <div class="card">
+                        <div class="card-icon">👨‍🏫</div>
+                        <h3>Create Teacher Accounts</h3>
+
+                        <p>
+                            Create accounts for authorized teachers
+                            in the attendance management system.
+                        </p>
+
+                        <span class="action">
+                            Coming next
+                        </span>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-icon">📚</div>
+                        <h3>Teacher Management</h3>
+
+                        <p>
+                            View teachers and manage their
+                            teaching assignments.
+                        </p>
+
+                        <span class="action">
+                            Coming next
+                        </span>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-icon">📊</div>
+                        <h3>System Overview</h3>
+
+                        <p>Total registered students</p>
+                        <div class="stat-value">
+                            {{ total_students }}
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-icon">👨‍🏫</div>
+                        <h3>Total Teachers</h3>
+
+                        <p>Teachers registered in the system</p>
+                        <div class="stat-value">
+                            {{ total_teachers }}
+                        </div>
+                    </div>
+
+                </div>
+
+            {% endif %}
+
+
+            <div class="notice">
+                <strong>💡 System Information</strong><br>
+                You are successfully logged in as
+                {{ role|replace('_', ' ') }}.
+                Use the dashboard to access the features available
+                for your account.
+            </div>
+
+        </section>
+
+        <footer class="footer">
+            © 2026 Smart Attendance Management System
+        </footer>
+
+    </main>
+
+</div>
+
+</body>
+</html>

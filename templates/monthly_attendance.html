@@ -1,0 +1,182 @@
+
+{% extends "base.html" %}
+
+{% block title %}Monthly Attendance Overview{% endblock %}
+
+{% block content %}
+
+<div class="page-heading">
+    <h1>Monthly Attendance Overview</h1>
+    <p>View subject-wise attendance performance of students.</p>
+</div>
+
+<!-- Month Filter -->
+<div class="card">
+
+    <h3>Select Report Month</h3>
+
+    <form method="GET"
+          action="{{ url_for('monthly_attendance') }}"
+          class="report-filter">
+
+        <div>
+            <label for="month">Select Month</label>
+
+            <input
+                type="month"
+                name="month"
+                id="month"
+                value="{{ selected_month }}"
+                required
+            >
+        </div>
+
+        <button type="submit">Generate Report</button>
+
+    </form>
+
+    <!-- Download Buttons -->
+    <div style="margin-top:20px; display:flex; gap:12px; flex-wrap:wrap;">
+
+        <a class="btn"
+           href="{{ url_for('download_monthly_pdf', month=selected_month) }}">
+            📄 Download Monthly PDF
+        </a>
+
+        <a class="btn"
+           href="{{ url_for('download_monthly_excel', month=selected_month) }}">
+            📊 Download Monthly Excel
+        </a>
+
+    </div>
+
+</div>
+
+<!-- Summary Statistics -->
+<div class="stats">
+
+    <div class="stat-card">
+        <h3>Student-Subject Records</h3>
+        <p>{{ total_students }}</p>
+    </div>
+
+    <div class="stat-card">
+        <h3>Average Attendance</h3>
+        <p style="color:#16a34a;">
+            {{ average_attendance }}%
+        </p>
+    </div>
+
+    <div class="stat-card">
+        <h3>Below 75% Attendance</h3>
+        <p style="color:#dc2626;">
+            {{ low_attendance_count }}
+        </p>
+    </div>
+
+</div>
+
+<!-- Subject-wise Attendance Table -->
+<div class="card">
+
+    <h3>Subject-wise Monthly Attendance</h3>
+
+    <p style="color:#64748b; margin-top:8px;">
+        Report Month: {{ selected_month }}
+    </p>
+
+    {% if students %}
+
+    <div style="overflow-x:auto;">
+
+        <table class="student-table">
+
+            <thead>
+                <tr>
+                    <th>Roll Number</th>
+                    <th>Student Name</th>
+                    <th>Subject</th>
+                    <th>Total Days</th>
+                    <th>Present</th>
+                    <th>Absent</th>
+                    <th>Percentage</th>
+                    <th>Eligibility</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for student in students %}
+
+                <tr>
+
+                    <td>{{ student.roll_number }}</td>
+
+                    <td>{{ student.name }}</td>
+
+                    <td>
+                        <strong>{{ student.subject_name }}</strong>
+                    </td>
+
+                    <td>{{ student.total_days }}</td>
+
+                    <td class="report-present">
+                        {{ student.present_days }}
+                    </td>
+
+                    <td class="report-absent">
+                        {{ student.absent_days }}
+                    </td>
+
+                    <td>
+                        <strong>
+                            {{ student.attendance_percentage }}%
+                        </strong>
+                    </td>
+
+                    <td>
+
+                        {% if student.total_days == 0 %}
+
+                            <span class="report-no-record">
+                                Not Evaluated
+                            </span>
+
+                        {% elif student.attendance_percentage < 75 %}
+
+                            <span class="report-absent">
+                                Not Eligible
+                            </span>
+
+                        {% else %}
+
+                            <span class="report-present">
+                                Eligible
+                            </span>
+
+                        {% endif %}
+
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    {% else %}
+
+    <div class="empty-message">
+        <h3>No Enrolled Students Found</h3>
+        <p>No student-subject records are available for this report.</p>
+    </div>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}

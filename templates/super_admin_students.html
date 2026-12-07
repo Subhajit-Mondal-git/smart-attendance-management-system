@@ -1,0 +1,348 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Management | Super Admin</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f1f5f9;
+            color: #1e293b;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        h1 {
+            color: #172554;
+            font-size: 27px;
+        }
+
+        .header p {
+            color: #64748b;
+            margin-top: 7px;
+        }
+
+        .btn {
+            display: inline-block;
+            text-decoration: none;
+            padding: 12px 17px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 14px;
+            background: white;
+            color: #2563eb;
+            border: 1px solid #cbd5e1;
+        }
+
+        .stats {
+            background: white;
+            padding: 24px;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 25px;
+            max-width: 300px;
+        }
+
+        .stats span {
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .stats h2 {
+            color: #2563eb;
+            font-size: 32px;
+            margin-top: 10px;
+        }
+
+        .table-container {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .table-header h2 {
+            font-size: 19px;
+        }
+
+        #searchInput {
+            padding: 12px 15px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            width: 280px;
+            max-width: 100%;
+            outline: none;
+            font-size: 14px;
+        }
+
+        #searchInput:focus {
+            border-color: #2563eb;
+        }
+
+        .table-scroll {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 650px;
+        }
+
+        th, td {
+            padding: 16px 13px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 14px;
+        }
+
+        th {
+            background: #f8fafc;
+            color: #475569;
+            font-size: 12px;
+            text-transform: uppercase;
+        }
+
+        td {
+            color: #334155;
+        }
+
+        .student-name {
+            font-weight: bold;
+            color: #172554;
+        }
+
+        .roll {
+            background: #dbeafe;
+            color: #1d4ed8;
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .empty, .no-result {
+            text-align: center;
+            padding: 35px;
+            color: #64748b;
+        }
+
+        .no-result {
+            display: none;
+        }
+
+        @media(max-width: 600px) {
+            body {
+                padding: 15px;
+            }
+
+            .table-container {
+                padding: 15px;
+            }
+
+            #searchInput {
+                width: 100%;
+            }
+        }
+
+
+        .edit-btn {
+            display: inline-block;
+            background: #2563eb;
+            color: white;
+            padding: 8px 13px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        .edit-btn:hover {
+            background: #1d4ed8;
+        }
+
+        .assign-btn {
+            display: inline-block;
+            background: #059669;
+            color: white;
+            padding: 8px 13px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: bold;
+            white-space: nowrap;
+            margin-top: 5px;
+        }
+
+        .assign-btn:hover {
+            background: #047857;
+        }
+
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="header">
+        <div>
+            <h1>👨‍🎓 Student Management</h1>
+            <p>View all registered student accounts.</p>
+        </div>
+
+        <a href="{{ url_for('dashboard') }}" class="btn">
+            ← Dashboard
+        </a>
+    </div>
+
+    <div class="stats">
+        <span>Total Registered Students</span>
+        <h2>{{ total_students }}</h2>
+    </div>
+
+    <div class="table-container">
+
+        <div class="table-header">
+            <h2>All Registered Students</h2>
+
+            <input
+                type="text"
+                id="searchInput"
+                placeholder="Search name, roll or email..."
+            >
+        </div>
+
+        {% if students %}
+
+        <div class="table-scroll">
+            <table id="studentTable">
+
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Student Name</th>
+                        <th>Roll Number</th>
+                        <th>Email Address</th>
+                        <th>Registration Date</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for student in students %}
+                    <tr>
+                        <td>{{ student.id }}</td>
+
+                        <td class="student-name">
+                            {{ student.name }}
+                        </td>
+
+                        <td>
+                            <span class="roll">
+                                {{ student.roll_number or 'Not assigned' }}
+                            </span>
+                        </td>
+
+                        <td>{{ student.email }}</td>
+
+                        <td>{{ student['created_at'] or 'Not available' }}</td>
+
+                        <td>
+                            <a href="{{ url_for('edit_student', student_id=student.id) }}"
+                            class="edit-btn">
+                                ✏️ Edit
+                            </a>
+
+                            <a href="{{ url_for('enroll_student') }}"
+                            class="assign-btn">
+                                📚 Assign Subjects
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+
+            </table>
+        </div>
+
+        <div class="no-result" id="noResult">
+            No matching students found.
+        </div>
+
+        {% else %}
+
+        <div class="empty">
+            <h3>No Students Registered Yet</h3>
+            <p>There are currently no student accounts.</p>
+        </div>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+<script>
+    const searchInput = document.getElementById("searchInput");
+    const table = document.getElementById("studentTable");
+    const noResult = document.getElementById("noResult");
+
+    if (searchInput && table) {
+        searchInput.addEventListener("input", function() {
+
+            const searchValue = this.value.toLowerCase().trim();
+            const rows = table.querySelectorAll("tbody tr");
+            let visibleCount = 0;
+
+            rows.forEach(function(row) {
+                const rowText = row.innerText.toLowerCase();
+
+                if (rowText.includes(searchValue)) {
+                    row.style.display = "";
+                    visibleCount++;
+                } else {
+                    row.style.display = "none";
+                }
+            });
+
+            noResult.style.display =
+                visibleCount === 0 ? "block" : "none";
+        });
+    }
+</script>
+
+</body>
+</html>

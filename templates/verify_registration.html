@@ -1,0 +1,147 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verify Email | Smart Attendance</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #f1f5f9;
+            font-family: Arial, sans-serif;
+        }
+
+        .verify-container {
+            width: 90%;
+            max-width: 420px;
+            padding: 35px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 5px 25px rgba(0,0,0,0.08);
+            text-align: center;
+        }
+
+        h2 {
+            color: #1e293b;
+            margin-bottom: 10px;
+        }
+
+        p {
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .email {
+            font-weight: bold;
+            color: #2563eb;
+            word-break: break-word;
+        }
+
+        input {
+            width: 100%;
+            padding: 14px;
+            margin: 20px 0;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 20px;
+            text-align: center;
+            letter-spacing: 8px;
+        }
+
+        button {
+            width: 100%;
+            padding: 13px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        .message {
+            margin: 10px 0;
+            color: #dc2626;
+            font-size: 14px;
+        }
+
+        .resend-button {
+            margin-top: 12px;
+            background: #e2e8f0;
+            color: #1e293b;
+        }
+
+        .resend-button:hover {
+            background: #cbd5e1;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="verify-container">
+
+        <h2>Verify Your Email</h2>
+
+        <p>We sent a 6-digit verification code to:</p>
+
+        <p class="email">{{ email }}</p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="message">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        <form method="POST">
+
+            <input
+                type="hidden"
+                name="email"
+                value="{{ email }}"
+            >
+
+            <input
+                type="text"
+                name="otp"
+                placeholder="000000"
+                maxlength="6"
+                pattern="[0-9]{6}"
+                inputmode="numeric"
+                autocomplete="one-time-code"
+                required
+            >
+
+            <button type="submit">
+                Verify & Register
+            </button>
+
+        </form>
+
+        <form method="POST" action="{{ url_for('resend_registration_otp') }}">
+            <input type="hidden" name="email" value="{{ email }}">
+            <button type="submit" class="resend-button">
+                Resend OTP
+            </button>
+        </form>
+
+        <p>OTP expires after 5 minutes.</p>
+
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,369 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Attendance | Smart Attendance</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f7fb;
+            color: #263445;
+            padding: 25px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 25px;
+        }
+
+        h1 {
+            font-size: 27px;
+            margin-bottom: 7px;
+        }
+
+        .subtitle {
+            color: #718096;
+        }
+
+        .back-btn {
+            text-decoration: none;
+            background: #263b80;
+            color: white;
+            padding: 11px 18px;
+            border-radius: 8px;
+        }
+
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+            margin-bottom: 25px;
+        }
+
+        .summary-card {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+        }
+
+        .summary-card p {
+            color: #718096;
+            margin-bottom: 10px;
+        }
+
+        .summary-card h2 {
+            font-size: 28px;
+        }
+
+        .table-card {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+            overflow-x: auto;
+        }
+
+        .table-card h2 {
+            margin-bottom: 18px;
+            font-size: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 600px;
+        }
+
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #edf0f5;
+        }
+
+        th {
+            background: #f7f9fc;
+            color: #526174;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 6px 13px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .present {
+            background: #dcfce7;
+            color: #15803d;
+        }
+
+        .absent {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 35px;
+            color: #718096;
+        }
+
+        @media (max-width: 650px) {
+            body {
+                padding: 15px;
+            }
+
+            .summary {
+                grid-template-columns: 1fr;
+            }
+
+            h1 {
+                font-size: 23px;
+            }
+        }
+
+
+        .filter-card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 22px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+        }
+
+        .filter-card label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .filter-controls {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .filter-controls select {
+            flex: 1;
+            min-width: 180px;
+            padding: 12px;
+            border: 1px solid #dce3ed;
+            border-radius: 8px;
+            font-size: 15px;
+        }
+
+        .filter-btn {
+            border: none;
+            background: #263b80;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .clear-btn {
+            display: inline-block;
+            padding: 12px 15px;
+            color: #263b80;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+
+        .monthly-progress-container {
+            margin-top: 15px;
+        }
+
+        .monthly-progress {
+            width: 100%;
+            height: 15px;
+            border: none;
+            border-radius: 20px;
+            overflow: hidden;
+            appearance: none;
+            -webkit-appearance: none;
+        }
+
+        .monthly-progress::-webkit-progress-bar {
+            background: #e8edf4;
+            border-radius: 20px;
+        }
+
+        .monthly-progress::-webkit-progress-value {
+            background: #2563eb;
+            border-radius: 20px;
+        }
+
+        .monthly-progress::-moz-progress-bar {
+            background: #2563eb;
+            border-radius: 20px;
+        }
+
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="header">
+        <div>
+            <h1>My Attendance</h1>
+            <p class="subtitle">View your complete attendance history.</p>
+        </div>
+
+        <a href="{{ url_for('dashboard') }}" class="back-btn">
+            ← Dashboard
+        </a>
+
+    </div>
+
+    <div class="filter-card">
+
+        <form method="GET" action="{{ url_for('my_attendance') }}">
+
+            <label for="month">Filter Attendance by Month</label>
+
+            <div class="filter-controls">
+
+                <select name="month" id="month">
+
+                    <option value="">All Months</option>
+
+                    {% for month in months %}
+                    <option value="{{ month.month }}"
+                        {% if selected_month == month.month %}selected{% endif %}>
+                        {{ month.month }}
+                    </option>
+                    {% endfor %}
+
+                </select>
+
+                <button type="submit" class="filter-btn">
+                    Apply Filter
+                </button>
+
+                <a href="{{ url_for('my_attendance') }}" class="clear-btn">
+                    Clear
+                </a>
+
+            </div>
+
+        </form>
+
+    </div>
+
+
+    <div class="summary">
+
+        <div class="summary-card">
+            <p>Total Classes</p>
+            <h2>{{ monthly_summary.total_days }}</h2>
+        </div>
+
+        <div class="summary-card">
+            <p>Present Days</p>
+            <h2>{{ monthly_summary.present_days }}</h2>
+        </div>
+
+        <div class="summary-card">
+            <p>Absent Days</p>
+            <h2>{{ monthly_summary.absent_days }}</h2>
+        </div>
+
+    </div>
+
+
+<div class="summary-card" style="margin-bottom: 22px;">
+
+    <p>Monthly Attendance Percentage</p>
+
+    <h2>{{ monthly_summary.percentage }}%</h2>
+
+
+    <div class="monthly-progress-container">
+
+        <progress
+            class="monthly-progress"
+            value="{{ monthly_summary.percentage }}"
+            max="100">
+        </progress>
+
+    </div>
+
+
+</div>
+
+
+    <div class="table-card">
+
+        <h2>Attendance History</h2>
+
+        {% if records %}
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Sl. No.</th>
+                    <th>Attendance Date</th>
+                    <th>Status</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for record in records %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td>{{ record.attendance_date }}</td>
+                    <td>
+                        <strong>{{ record.subject }}</strong>
+                    </td>
+                    <td>
+                        {% if record.status == 'Present' %}
+                            <span class="status present">Present</span>
+                        {% else %}
+                            <span class="status absent">Absent</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        {% else %}
+
+        <div class="empty">
+            <h3>No Attendance Records Found</h3>
+            <p>Your attendance records will appear here once your teacher marks attendance.</p>
+        </div>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+</body>
+</html>

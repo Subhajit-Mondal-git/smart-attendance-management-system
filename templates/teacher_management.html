@@ -1,0 +1,269 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Teacher Management</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f3f5fa;
+            padding: 30px;
+            color: #1e293b;
+        }
+
+        .container {
+            max-width: 1150px;
+            margin: auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 25px;
+        }
+
+        h1 {
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #64748b;
+        }
+
+        .back-btn {
+            text-decoration: none;
+            background: #1e293b;
+            color: white;
+            padding: 11px 18px;
+            border-radius: 8px;
+        }
+
+        .table-card {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 700px;
+        }
+
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        th {
+            background: #f8fafc;
+            color: #475569;
+        }
+
+        .badge {
+            padding: 6px 11px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .admin {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .teacher {
+            background: #e0e7ff;
+            color: #3730a3;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 30px;
+            color: #64748b;
+        }
+
+        @media(max-width: 600px) {
+            body {
+                padding: 15px;
+            }
+
+            h1 {
+                font-size: 23px;
+            }
+        }
+
+        .edit-btn {
+            display: inline-block;
+            padding: 8px 14px;
+            background: #263b80;
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .edit-btn:hover {
+            background: #1e2f68;
+        }
+
+        .active {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .inactive {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .deactivate-btn,
+        .activate-btn {
+            padding: 8px 12px;
+            border: none;
+            border-radius: 6px;
+            color: white;
+            cursor: pointer;
+            margin-top: 5px;
+        }
+
+        .deactivate-btn {
+            background: #dc3545;
+        }
+
+        .activate-btn {
+            background: #198754;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="header">
+        <div>
+            <h1>👨‍🏫 Teacher Management</h1>
+            <p class="subtitle">
+                View and manage registered teacher information.
+            </p>
+        </div>
+
+        <a href="{{ url_for('dashboard') }}" class="back-btn">
+            ← Dashboard
+        </a>
+    </div>
+
+    <div class="table-card">
+
+        <h2 style="margin-bottom: 20px;">Registered Teachers</h2>
+
+        {% if teachers %}
+
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Assigned Subject</th>
+                        <th>Account Type</th>
+                        <th>Account Status</th>
+                        <th>Registered On</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for teacher in teachers %}
+
+                    <tr>
+                        <td>{{ teacher.name }}</td>
+                        <td>{{ teacher.email }}</td>
+
+                        <td>
+                            {{ teacher.subject or "Not assigned" }}
+                        </td>
+
+                        <td>
+                            {% if teacher.is_admin %}
+                                <span class="badge admin">Admin</span>
+                            {% else %}
+                                <span class="badge teacher">Teacher</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if teacher.is_active %}
+                                <span class="badge active">Active</span>
+                            {% else %}
+                                <span class="badge inactive">Deactivated</span>
+                            {% endif %}
+                        </td>
+
+                        <td>{{ teacher.created_at or "N/A" }}</td>
+
+                        <td>
+                            <a href="{{ url_for('edit_teacher', teacher_id=teacher.id) }}"
+                            class="edit-btn">
+                                ✏️ Edit
+                            </a>
+
+                            <form method="POST"
+                                action="{{ url_for('toggle_teacher_status', teacher_id=teacher.id) }}"
+                                style="display:inline;"
+                                onsubmit="return confirm('Are you sure you want to change this account status?');">
+
+                                {% if teacher.is_active %}
+                                    <button type="submit" class="deactivate-btn">
+                                        Deactivate
+                                    </button>
+                                {% else %}
+                                    <button type="submit" class="activate-btn">
+                                        Reactivate
+                                    </button>
+                                {% endif %}
+
+                            </form>
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+            </table>
+
+
+        {% else %}
+
+        <div class="empty">
+            No teacher accounts found.
+        </div>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+</body>
+</html>

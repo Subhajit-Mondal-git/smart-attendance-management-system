@@ -1,0 +1,226 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>System Overview | Smart Attendance</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f1f5f9;
+            color: #1e293b;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            color: #172554;
+            font-size: 27px;
+        }
+
+        .header p {
+            color: #64748b;
+            margin-top: 8px;
+        }
+
+        .back-btn {
+            display: inline-block;
+            padding: 12px 18px;
+            background: white;
+            color: #2563eb;
+            text-decoration: none;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-weight: bold;
+        }
+
+        .back-btn:hover {
+            background: #dbeafe;
+        }
+
+        .section-title {
+            margin: 30px 0 18px;
+            font-size: 19px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 20px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 25px;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            transition: transform 0.2s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-4px);
+        }
+
+        .stat-icon {
+            width: 48px;
+            height: 48px;
+            display: grid;
+            place-items: center;
+            background: #dbeafe;
+            border-radius: 10px;
+            font-size: 24px;
+            margin-bottom: 18px;
+        }
+
+        .stat-card p {
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .stat-card h2 {
+            color: #1d4ed8;
+            font-size: 32px;
+            margin-top: 12px;
+        }
+
+        .information {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            margin-top: 30px;
+            line-height: 1.8;
+        }
+
+        .information h2 {
+            font-size: 19px;
+            margin-bottom: 12px;
+        }
+
+        .information p {
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 35px;
+            color: #94a3b8;
+            font-size: 12px;
+        }
+
+        @media(max-width: 800px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media(max-width: 550px) {
+            body {
+                padding: 16px;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            h1 {
+                font-size: 23px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="header">
+        <div>
+            <h1>📊 System Overview</h1>
+            <p>Complete statistics of your Smart Attendance Management System.</p>
+        </div>
+
+        <a href="{{ url_for('dashboard') }}" class="back-btn">
+            ← Back to Dashboard
+        </a>
+    </div>
+
+    <h2 class="section-title">System Statistics</h2>
+
+    <div class="stats-grid">
+
+        <div class="stat-card">
+            <div class="stat-icon">🎓</div>
+            <p>Total Registered Students</p>
+            <h2>{{ total_students }}</h2>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon">👨‍🏫</div>
+            <p>Total Teachers</p>
+            <h2>{{ total_teachers }}</h2>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon">🛡️</div>
+            <p>Total Appointed Admins</p>
+            <h2>{{ total_admins }}</h2>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon">📚</div>
+            <p>Total Subjects</p>
+            <h2>{{ total_subjects }}</h2>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon">📅</div>
+            <p>Total Attendance Records</p>
+            <h2>{{ total_attendance }}</h2>
+        </div>
+
+    </div>
+
+    <div class="information">
+        <h2>💡 System Information</h2>
+        <p>
+            This page provides an overview of registered students,
+            teachers, appointed administrators, available subjects
+            and attendance records.
+        </p>
+        <p>
+            These statistics are retrieved directly from the system database.
+        </p>
+    </div>
+
+    <div class="footer">
+        © 2026 Smart Attendance Management System
+    </div>
+
+</div>
+
+</body>
+</html>

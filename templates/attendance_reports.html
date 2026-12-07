@@ -1,0 +1,218 @@
+
+{% extends "base.html" %}
+
+{% block title %}Student Attendance Reports{% endblock %}
+
+{% block content %}
+
+<div class="page-heading">
+    <h1>Student Attendance Reports</h1>
+    <p>View and analyze individual student attendance.</p>
+</div>
+
+<div class="card">
+
+    <h3>Search Student Report</h3>
+
+    {% if subjects %}
+
+    <form method="GET"
+          action="{{ url_for('attendance_reports') }}"
+          class="report-filter">
+
+        <div>
+            <label for="subject_id">Select Subject</label>
+
+            <select name="subject_id"
+                id="subject_id"
+                required
+                onchange="this.form.elements['student_id'].value=''; this.form.submit();">
+                <option value="">Choose Subject</option>
+
+                {% for sub in subjects %}
+                <option value="{{ sub.id }}"
+                    {% if selected_subject_id == sub.id %}selected{% endif %}>
+                    {{ sub.name }}
+                </option>
+                {% endfor %}
+
+            </select>
+        </div>
+
+        <div>
+            <label for="student_id">Select Student</label>
+
+            <select name="student_id" id="student_id">
+                <option value="">Choose Student</option>
+
+                {% for s in students %}
+                <option value="{{ s.id }}"
+                    {% if selected_student_id == s.id %}selected{% endif %}>
+                    {{ s.roll_number }} - {{ s.name }}
+                </option>
+                {% endfor %}
+
+            </select>
+        </div>
+
+        <div>
+            <label for="month">Select Month</label>
+
+            <input type="month"
+                   name="month"
+                   id="month"
+                   value="{{ selected_month }}"
+                   required>
+        </div>
+
+        <button type="submit">Generate Report</button>
+
+    </form>
+
+    {% else %}
+
+        <div class="empty-message">
+            No subjects are available for your account.
+        </div>
+
+    {% endif %}
+
+</div>
+
+{% if student %}
+
+<div class="card">
+
+    <h3>Student Information</h3>
+
+    <p><strong>Name:</strong> {{ student.name }}</p>
+    <p><strong>Roll Number:</strong> {{ student.roll_number }}</p>
+    <p><strong>Email:</strong> {{ student.email }}</p>
+    <p><strong>Subject:</strong>
+        {% for sub in subjects %}
+            {% if sub.id == selected_subject_id %}
+                {{ sub.name }}
+            {% endif %}
+        {% endfor %}
+    </p>
+    <p><strong>Report Month:</strong> {{ selected_month }}</p>
+
+        <div style="margin-top:20px;">
+
+        <a href="{{ url_for(
+            'download_student_excel',
+            student_id=student.id,
+            subject_id=selected_subject_id,
+            month=selected_month
+        ) }}"
+        style="
+        display:inline-block;
+            background:#16a34a;
+            color:white;
+            padding:12px 22px;
+            border-radius:8px;
+            text-decoration:none;
+            font-weight:bold;
+        ">
+            📥 Download Excel Report
+        </a>
+
+    </div>
+
+</div>
+
+<div class="stats">
+
+    <div class="stat-card">
+        <h3>Total Recorded Days</h3>
+        <p>{{ total_days }}</p>
+    </div>
+
+    <div class="stat-card">
+        <h3>Present Days</h3>
+        <p style="color:#16a34a;">{{ present_count }}</p>
+    </div>
+
+    <div class="stat-card">
+        <h3>Absent Days</h3>
+        <p style="color:#dc2626;">{{ absent_count }}</p>
+    </div>
+
+</div>
+
+<div class="card">
+
+    <h3>Attendance Percentage</h3>
+
+    <p class="percentage-value">
+        {{ attendance_percentage }}%
+    </p>
+
+    <progress
+        class="attendance-progress"
+        max="100"
+        value="{{ attendance_percentage }}">
+    </progress>
+
+</div>
+
+<div class="card">
+
+    <h3>Daily Attendance History</h3>
+
+    {% if records %}
+
+    <div style="overflow-x:auto;">
+
+        <table class="student-table">
+
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for record in records %}
+
+                <tr>
+                    <td>{{ record.attendance_date }}</td>
+
+                    <td>
+                        {% if record.status == 'Present' %}
+                            <span class="report-present">Present</span>
+                        {% else %}
+                            <span class="report-absent">Absent</span>
+                        {% endif %}
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    {% else %}
+
+        <div class="empty-message">
+            No attendance records found for this subject and month.
+        </div>
+
+    {% endif %}
+
+</div>
+
+{% elif subjects and students %}
+
+<div class="card empty-message">
+    <h3>Select a subject and student to view their report.</h3>
+</div>
+
+{% endif %}
+
+{% endblock %}

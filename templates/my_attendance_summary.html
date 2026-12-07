@@ -1,0 +1,275 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Subject-wise Attendance Summary</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 30px 16px;
+            font-family: Arial, sans-serif;
+            background: #f4f6fb;
+            color: #263247;
+        }
+
+        .container {
+            max-width: 950px;
+            margin: auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 25px;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 28px;
+        }
+
+        .back-link {
+            text-decoration: none;
+            background: #263f80;
+            color: white;
+            padding: 11px 17px;
+            border-radius: 8px;
+        }
+
+        .subject-card {
+            background: white;
+            padding: 24px;
+            margin-bottom: 22px;
+            border-radius: 14px;
+            box-shadow: 0 3px 14px rgba(0,0,0,0.06);
+        }
+
+        .subject-title {
+            margin: 0 0 20px;
+            color: #263f80;
+            font-size: 22px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 12px;
+            margin-bottom: 22px;
+        }
+
+        .stat {
+            background: #f3f6fc;
+            padding: 15px;
+            border-radius: 10px;
+        }
+
+        .stat-label {
+            display: block;
+            color: #65718a;
+            font-size: 13px;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 23px;
+            font-weight: bold;
+        }
+
+        .percentage {
+            font-size: 27px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .progress {
+            height: 11px;
+            background: #e5e9f2;
+            border-radius: 20px;
+            overflow: hidden;
+            margin-bottom: 18px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: #287cda;
+            border-radius: 20px;
+        }
+
+        .eligibility {
+            padding: 13px 15px;
+            border-radius: 9px;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+
+        .eligible {
+            background: #e3f7eb;
+            color: #18733c;
+        }
+
+        .not-eligible {
+            background: #ffe9e9;
+            color: #b42318;
+        }
+
+        .not-evaluated {
+            background: #fff3d6;
+            color: #875b00;
+        }
+
+        .goal-box {
+            background: #f7f8fc;
+            padding: 17px;
+            border-radius: 10px;
+        }
+
+        .goal-box h3 {
+            margin-top: 0;
+        }
+
+        .empty-message {
+            background: white;
+            padding: 30px;
+            text-align: center;
+            border-radius: 12px;
+        }
+
+        @media (max-width: 500px) {
+            h1 {
+                font-size: 23px;
+            }
+
+            .subject-card {
+                padding: 17px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="header">
+        <h1>📊 Attendance Summary</h1>
+        <a href="{{ url_for('dashboard') }}" class="back-link">
+            ← Dashboard
+        </a>
+    </div>
+
+    {% if subject_summaries %}
+
+        {% for subject in subject_summaries %}
+
+            <div class="subject-card">
+
+                <h2 class="subject-title">
+                    📚 {{ subject.subject_name }}
+                </h2>
+
+                <div class="stats">
+
+                    <div class="stat">
+                        <span class="stat-label">Total Classes</span>
+                        <span class="stat-value">
+                            {{ subject.total_days }}
+                        </span>
+                    </div>
+
+                    <div class="stat">
+                        <span class="stat-label">Present</span>
+                        <span class="stat-value">
+                            {{ subject.present_days }}
+                        </span>
+                    </div>
+
+                    <div class="stat">
+                        <span class="stat-label">Absent</span>
+                        <span class="stat-value">
+                            {{ subject.absent_days }}
+                        </span>
+                    </div>
+
+                </div>
+
+                <h3>Attendance Percentage</h3>
+
+                <div class="percentage">
+                    {{ subject.percentage }}%
+                </div>
+
+                <div class="progress">
+                    <div class="progress-fill"
+                         style="width: {{ [subject.percentage, 100]|min }}%;">
+                    </div>
+                </div>
+
+                <div class="eligibility
+                    {% if subject.eligibility == 'Eligible' %}
+                        eligible
+                    {% elif subject.eligibility == 'Not Eligible' %}
+                        not-eligible
+                    {% else %}
+                        not-evaluated
+                    {% endif %}">
+
+                    Exam Eligibility:
+                    {{ subject.eligibility }}
+
+                </div>
+
+                <div class="goal-box">
+
+                    <h3>🎯 75% Attendance Goal</h3>
+
+                    {% if subject.total_days == 0 %}
+
+                        No attendance records available yet.
+
+                    {% elif subject.attendance_goal.status == 'Below 75%' %}
+
+                        You need to attend
+                        <strong>
+                            {{ subject.attendance_goal.classes_needed }}
+                        </strong>
+                        consecutive classes to reach 75%.
+
+                    {% else %}
+
+                        You can miss
+                        <strong>
+                            {{ subject.attendance_goal.classes_can_miss }}
+                        </strong>
+                        more classes and still maintain 75%.
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+        {% endfor %}
+
+    {% else %}
+
+        <div class="empty-message">
+            <h2>No Attendance Records Yet</h2>
+            <p>Your subject-wise attendance summaries will appear here after your teachers mark attendance.</p>
+        </div>
+
+    {% endif %}
+
+</div>
+
+</body>
+</html>

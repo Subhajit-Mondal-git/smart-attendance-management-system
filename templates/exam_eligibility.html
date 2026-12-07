@@ -1,0 +1,180 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="container">
+
+    <h2>Exam Eligibility Report</h2>
+
+    <p>
+        Subject-wise attendance requirement:
+        <strong>75%</strong>
+    </p>
+
+    <div class="stats-container">
+
+        <div class="stat-card">
+            <h3>{{ eligible_count }}</h3>
+            <p>Eligible Subject Records</p>
+        </div>
+
+        <div class="stat-card">
+            <h3>{{ not_eligible_count }}</h3>
+            <p>Not Eligible Subject Records</p>
+        </div>
+
+        <div class="stat-card">
+            <h3>{{ not_evaluated_count }}</h3>
+            <p>Not Evaluated Subject Records</p>
+        </div>
+
+    </div>
+
+    <h3>Students Below 75% Attendance</h3>
+
+    {% if low_attendance_students %}
+
+    <div style="overflow-x:auto;">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>Roll Number</th>
+                    <th>Student Name</th>
+                    <th>Subject</th>
+                    <th>Total Days</th>
+                    <th>Present</th>
+                    <th>Absent</th>
+                    <th>Attendance</th>
+                    <th>Eligibility</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for student in low_attendance_students %}
+
+                <tr>
+                    <td>{{ student.roll_number }}</td>
+                    <td>{{ student.name }}</td>
+                    <td>{{ student.subject_name }}</td>
+                    <td>{{ student.total_days }}</td>
+                    <td>{{ student.present_days }}</td>
+                    <td>{{ student.absent_days }}</td>
+
+                    <td style="color:#dc2626;font-weight:bold;">
+                        {{ student.percentage }}%
+                    </td>
+
+                    <td>
+                        <span style="
+                            background:#fee2e2;
+                            color:#b91c1c;
+                            padding:6px 10px;
+                            border-radius:6px;
+                            font-weight:bold;
+                        ">
+                            Not Eligible
+                        </span>
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    {% else %}
+
+    <p style="
+        background:#dcfce7;
+        color:#166534;
+        padding:15px;
+        border-radius:8px;
+    ">
+        Great! No students are currently below 75% attendance.
+    </p>
+
+    {% endif %}
+
+    <h3>All Student Eligibility</h3>
+
+    <div style="overflow-x:auto;">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>Roll Number</th>
+                    <th>Student Name</th>
+                    <th>Subject</th>
+                    <th>Total Days</th>
+                    <th>Present</th>
+                    <th>Absent</th>
+                    <th>Attendance</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for student in students %}
+
+                <tr>
+                    <td>{{ student.roll_number }}</td>
+                    <td>{{ student.name }}</td>
+                    <td>{{ student.subject_name }}</td>
+                    <td>{{ student.total_days }}</td>
+                    <td>{{ student.present_days }}</td>
+                    <td>{{ student.absent_days }}</td>
+                    <td>{{ student.percentage }}%</td>
+
+                    <td>
+
+                        {% if student.eligibility == "Eligible" %}
+
+                            <span style="color:green;font-weight:bold;">
+                                Eligible
+                            </span>
+
+                        {% elif student.eligibility == "Not Eligible" %}
+
+                            <span style="color:red;font-weight:bold;">
+                                Not Eligible
+                            </span>
+
+                        {% else %}
+
+                            <span style="color:gray;font-weight:bold;">
+                                Not Evaluated
+                            </span>
+
+                        {% endif %}
+
+                    </td>
+                </tr>
+
+                {% else %}
+
+                <tr>
+                    <td colspan="8">
+                        No students are enrolled in the available subjects.
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+{% endblock %}
