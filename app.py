@@ -1,4 +1,4 @@
-
+﻿
 import os
 import io
 import sqlite3
@@ -6,6 +6,12 @@ import click
 import math
 import secrets
 
+from db_adapter import (
+    get_database_connection,
+    is_integrity_error,
+    DATABASE_INTEGRITY_ERRORS,
+    DATABASE_ERRORS
+)
 from datetime import timedelta, timezone
 from dotenv import load_dotenv
 from flask_mail import Mail, Message
@@ -64,6 +70,11 @@ app.config["DATABASE"] = os.path.join(
     app.instance_path, "attendance.db"
 )
 
+# PostgreSQL connection URL (used when deployed online)
+app.config["DATABASE_URL"] = os.getenv(
+    "DATABASE_URL", ""
+).strip()
+
 os.makedirs(app.instance_path, exist_ok=True)
 
 # Gmail SMTP configuration
@@ -85,10 +96,11 @@ mail = Mail(app)
 # ==================================================
 
 def get_db():
-
     if "db" not in g:
-        g.db = sqlite3.connect(app.config["DATABASE"])
-        g.db.row_factory = sqlite3.Row
+        g.db = get_database_connection(
+            app.config["DATABASE_URL"],
+            app.config["DATABASE"]
+        )
 
     return g.db
 
@@ -520,67 +532,205 @@ def migrate_users_role_constraint():
         db.close()
 
 
-# Initialize database before registering routes.
-init_db()
+def init_postgres_db():
 
-# Expand supported user roles.
-migrate_users_role_constraint()
+    db = get_database_connection(
+        app.config["DATABASE_URL"],
+        app.config["DATABASE"]
+    )
+
+    try:
+        # 1. Users
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS users (
+                id BIGSERIAL PRIMARY KEY,
+                name TEXT NOT NULL,
+                roll_number TEXT UNIQUE,
+                email TEXT NOT NULL UNIQUE,
+                password TEXT NOT NULL,
+                role TEXT NOT NULL CHECK (
+                    role IN (
+                        'student', 'teacher',
+                        'admin', 'super_admin'
+                    )
+                ),
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                subject TEXT DEFAULT 'Not assigned',
+                is_admin INTEGER NOT NULL DEFAULT 0,
+                is_active INTEGER DEFAULT 1
+            )
+        """)
+
+        # 2. Email OTPs
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS email_otps (
+                id BIGSERIAL PRIMARY KEY,
+                email TEXT NOT NULL,
+                purpose TEXT NOT NULL CHECK (
+                    purpose IN (
+                        'registration',
+                        'password_reset',
+                        'super_admin_setup'
+                    )
+                ),
+                otp_hash TEXT NOT NULL,
+                expires_at TEXT NOT NULL,
+                attempts INTEGER DEFAULT 0,
+                last_sent_at TEXT NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                used_at TEXT
+            )
+        """)
+
+        db.execute("""
+            CREATE INDEX IF NOT EXISTS idx_email_otps_lookup
+            ON email_otps(email, purpose)
+        """)
+
+        # 3. Pending registrations
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS pending_registrations (
+                id BIGSERIAL PRIMARY KEY,
+                name TEXT NOT NULL,
+                roll_number TEXT NOT NULL,
+                email TEXT NOT NULL UNIQUE,
+                password TEXT NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+
+        # 4. Pending super admins
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS pending_super_admin (
+                id BIGSERIAL PRIMARY KEY,
+                name TEXT NOT NULL,
+                email TEXT NOT NULL UNIQUE,
+                password TEXT NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+
+        # 5. Subjects
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS subjects (
+                id BIGSERIAL PRIMARY KEY,
+                name TEXT NOT NULL,
+                teacher_id BIGINT NOT NULL REFERENCES users(id),
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE(name, teacher_id)
+            )
+        """)
+
+        # 6. Student-subject enrollment
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS student_subjects (
+                id BIGSERIAL PRIMARY KEY,
+                student_id BIGINT NOT NULL REFERENCES users(id),
+                subject_id BIGINT NOT NULL REFERENCES subjects(id),
+                enrolled_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE(student_id, subject_id)
+            )
+        """)
+
+        # 7. Attendance
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS attendance (
+                id BIGSERIAL PRIMARY KEY,
+                student_id BIGINT NOT NULL REFERENCES users(id),
+                subject_id BIGINT NOT NULL REFERENCES subjects(id),
+                attendance_date TEXT NOT NULL,
+                status TEXT NOT NULL CHECK (
+                    status IN ('Present', 'Absent')
+                ),
+                marked_by BIGINT NOT NULL REFERENCES users(id),
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE(student_id, subject_id, attendance_date)
+            )
+        """)
+
+        # Create subjects from existing teacher profiles
+        db.execute("""
+            INSERT INTO subjects (name, teacher_id)
+            SELECT TRIM(subject), id
+            FROM users
+            WHERE role = 'teacher'
+              AND subject IS NOT NULL
+              AND TRIM(subject) != ''
+              AND TRIM(subject) != 'Not assigned'
+            ON CONFLICT (name, teacher_id) DO NOTHING
+        """)
+
+        db.commit()
+        print("PostgreSQL database initialized successfully.")
+
+    except Exception:
+        db.rollback()
+        raise
+
+    finally:
+        db.close()
+
+
+# Initialize the correct database for the environment.
+if app.config.get("DATABASE_URL"):
+    init_postgres_db()
+else:
+    init_db()
+    migrate_users_role_constraint()
 
 
 def generate_and_send_otp(email, purpose):
 
     now = datetime.now(timezone.utc)
 
-    with sqlite3.connect(app.config["DATABASE"]) as db:
+    db = get_db()
 
-        db.row_factory = sqlite3.Row
+    # Check resend cooldown
+    previous = db.execute("""
+        SELECT last_sent_at
+        FROM email_otps
+        WHERE email = ? AND purpose = ?
+        ORDER BY id DESC
+        LIMIT 1
+    """, (email, purpose)).fetchone()
 
-        # Check resend cooldown
-        previous = db.execute("""
-            SELECT last_sent_at
-            FROM email_otps
-            WHERE email = ? AND purpose = ?
-            ORDER BY id DESC
-            LIMIT 1
-        """, (email, purpose)).fetchone()
+    if previous:
+        last_sent = datetime.fromisoformat(
+            previous["last_sent_at"]
+        )
 
-        if previous:
-            last_sent = datetime.fromisoformat(
-                previous["last_sent_at"]
-            )
+        if (now - last_sent).total_seconds() < 60:
+            return False, "Please wait 60 seconds before requesting another OTP."
 
-            if (now - last_sent).total_seconds() < 60:
-                return False, "Please wait 60 seconds before requesting another OTP."
+    # Generate a secure 6-digit OTP
+    otp = f"{secrets.randbelow(1000000):06d}"
 
-        # Generate a secure 6-digit OTP
-        otp = f"{secrets.randbelow(1000000):06d}"
+    otp_hash = generate_password_hash(otp)
 
-        otp_hash = generate_password_hash(otp)
+    expires_at = (now + timedelta(minutes=5)).isoformat()
 
-        expires_at = (now + timedelta(minutes=5)).isoformat()
+    # Remove previous OTP records
+    db.execute("""
+        DELETE FROM email_otps
+        WHERE email = ? AND purpose = ?
+    """, (email, purpose))
 
-        # Remove previous OTP records for this email and purpose
-        db.execute("""
-            DELETE FROM email_otps
-            WHERE email = ? AND purpose = ?
-        """, (email, purpose))
+    # Store hashed OTP
+    db.execute("""
+        INSERT INTO email_otps (
+            email, purpose, otp_hash,
+            expires_at, attempts, last_sent_at
+        )
+        VALUES (?, ?, ?, ?, 0, ?)
+    """, (
+        email,
+        purpose,
+        otp_hash,
+        expires_at,
+        now.isoformat()
+    ))
 
-        # Store only the hashed OTP
-        db.execute("""
-            INSERT INTO email_otps (
-                email, purpose, otp_hash,
-                expires_at, attempts, last_sent_at
-            )
-            VALUES (?, ?, ?, ?, 0, ?)
-        """, (
-            email,
-            purpose,
-            otp_hash,
-            expires_at,
-            now.isoformat()
-        ))
-
-        db.commit()
+    db.commit()
 
     # Send OTP email
     try:
@@ -599,86 +749,48 @@ def generate_and_send_otp(email, purpose):
         return True, "OTP sent successfully."
 
     except Exception:
-        # Remove OTP if email sending fails
-        with sqlite3.connect(app.config["DATABASE"]) as db:
+        try:
             db.execute("""
                 DELETE FROM email_otps
                 WHERE email = ? AND purpose = ?
             """, (email, purpose))
+
             db.commit()
+
+        except Exception:
+            db.rollback()
+            app.logger.exception("Failed to clean up OTP record")
 
         app.logger.exception("OTP email sending failed")
 
         return False, "Unable to send OTP. Please try again later."
 
 
+
 def verify_email_otp(email, purpose, entered_otp):
 
     now = datetime.now(timezone.utc)
 
-    with sqlite3.connect(app.config["DATABASE"]) as db:
+    db = get_db()
 
-        db.row_factory = sqlite3.Row
+    record = db.execute("""
+        SELECT *
+        FROM email_otps
+        WHERE email = ? AND purpose = ?
+          AND used_at IS NULL
+        ORDER BY id DESC
+        LIMIT 1
+    """, (email, purpose)).fetchone()
 
-        record = db.execute("""
-            SELECT *
-            FROM email_otps
-            WHERE email = ? AND purpose = ?
-              AND used_at IS NULL
-            ORDER BY id DESC
-            LIMIT 1
-        """, (email, purpose)).fetchone()
+    if not record:
+        return False, "Invalid or expired OTP."
 
-        if not record:
-            return False, "Invalid or expired OTP."
+    # Check expiry
+    expires_at = datetime.fromisoformat(
+        record["expires_at"]
+    )
 
-        # Check expiry
-        expires_at = datetime.fromisoformat(
-            record["expires_at"]
-        )
-
-        if now >= expires_at:
-            db.execute("""
-                UPDATE email_otps
-                SET used_at = ?
-                WHERE id = ?
-            """, (now.isoformat(), record["id"]))
-
-            db.commit()
-
-            return False, "OTP has expired."
-
-        # Limit attempts
-        if record["attempts"] >= 5:
-            return False, "Too many incorrect attempts. Request a new OTP."
-
-        # Check entered OTP
-        if not check_password_hash(
-            record["otp_hash"], entered_otp
-        ):
-
-            new_attempts = record["attempts"] + 1
-
-            db.execute("""
-                UPDATE email_otps
-                SET attempts = ?,
-                    used_at = CASE
-                        WHEN ? >= 5 THEN ?
-                        ELSE used_at
-                    END
-                WHERE id = ?
-            """, (
-                new_attempts,
-                new_attempts,
-                now.isoformat(),
-                record["id"]
-            ))
-
-            db.commit()
-
-            return False, "Incorrect OTP."
-
-        # Mark OTP as used
+    if now >= expires_at:
         db.execute("""
             UPDATE email_otps
             SET used_at = ?
@@ -687,7 +799,48 @@ def verify_email_otp(email, purpose, entered_otp):
 
         db.commit()
 
-        return True, "Email verified successfully."
+        return False, "OTP has expired."
+
+    # Limit attempts
+    if record["attempts"] >= 5:
+        return False, "Too many incorrect attempts. Request a new OTP."
+
+    # Check entered OTP
+    if not check_password_hash(
+        record["otp_hash"], entered_otp
+    ):
+
+        new_attempts = record["attempts"] + 1
+
+        db.execute("""
+            UPDATE email_otps
+            SET attempts = ?,
+                used_at = CASE
+                    WHEN ? >= 5 THEN ?
+                    ELSE used_at
+                END
+            WHERE id = ?
+        """, (
+            new_attempts,
+            new_attempts,
+            now.isoformat(),
+            record["id"]
+        ))
+
+        db.commit()
+
+        return False, "Incorrect OTP."
+
+    # Mark OTP as used
+    db.execute("""
+        UPDATE email_otps
+        SET used_at = ?
+        WHERE id = ?
+    """, (now.isoformat(), record["id"]))
+
+    db.commit()
+
+    return True, "Email verified successfully."
 
 
 
@@ -2125,7 +2278,7 @@ def register():
 
             db.commit()
 
-        except sqlite3.IntegrityError:
+        except DATABASE_INTEGRITY_ERRORS:
             flash(
                 "This roll number is already awaiting verification.",
                 "error"
@@ -2226,7 +2379,7 @@ def verify_registration():
 
             db.commit()
 
-        except sqlite3.IntegrityError:
+        except DATABASE_INTEGRITY_ERRORS:
             db.rollback()
             flash(
                 "Email or roll number already exists. Please contact the administrator.",
@@ -2507,7 +2660,7 @@ def create_student():
 
             return redirect(url_for("dashboard"))
 
-        except sqlite3.IntegrityError:
+        except DATABASE_INTEGRITY_ERRORS:
 
             flash(
                 "Email or roll number already exists.",
@@ -2626,7 +2779,7 @@ def edit_student(student_id):
 
             return redirect(url_for(return_page))
 
-        except sqlite3.IntegrityError:
+        except DATABASE_INTEGRITY_ERRORS:
 
             flash(
                 "Email or roll number already exists.",
@@ -2830,7 +2983,7 @@ def attendance():
                 url_for("attendance", date=selected_date)
             )
 
-        except sqlite3.Error:
+        except DATABASE_ERRORS:
 
             db.rollback()
 
@@ -3357,7 +3510,7 @@ def my_attendance():
 
     # Get available attendance months
     months = db.execute("""
-        SELECT DISTINCT strftime('%Y-%m', attendance_date) AS month
+        SELECT DISTINCT SUBSTR(attendance_date, 1, 7) AS month
         FROM attendance
         WHERE student_id = ?
         ORDER BY month DESC
@@ -3373,7 +3526,7 @@ def my_attendance():
             FROM attendance a
             JOIN subjects s ON s.id = a.subject_id
             WHERE a.student_id = ?
-            AND strftime('%Y-%m', a.attendance_date) = ?
+            AND SUBSTR(a.attendance_date, 1, 7) = ?
             ORDER BY a.attendance_date DESC, s.name ASC
         """, (student_id, selected_month)).fetchall()
 
@@ -3475,9 +3628,10 @@ def teacher_subject():
 
                 # Create the subject if it does not already exist
                 db.execute("""
-                    INSERT OR IGNORE INTO subjects
+                    INSERT INTO subjects
                     (name, teacher_id)
                     VALUES (?, ?)
+                    ON CONFLICT (name, teacher_id) DO NOTHING
                 """, (subject, teacher_id))
 
                 # Update the teacher's current subject
@@ -3503,7 +3657,7 @@ def teacher_subject():
 
                 return redirect(url_for("teacher_subject"))
 
-            except sqlite3.Error:
+            except DATABASE_ERRORS:
                 db.rollback()
 
                 flash(
@@ -3924,6 +4078,7 @@ def logout():
 # 19. CREATE TEACHER COMMAND
 # ==================================================
 
+
 @app.cli.command("create-teacher")
 def create_teacher():
 
@@ -3941,38 +4096,39 @@ def create_teacher():
     )
 
     if len(password) < 8:
-
         click.echo(
             "Password must contain at least 8 characters."
         )
-
         return
 
+    db = get_db()
+
     try:
+        db.execute("""
+            INSERT INTO users
+            (name, email, password, role)
+            VALUES (?, ?, ?, 'teacher')
+        """, (
+            name,
+            email,
+            generate_password_hash(password)
+        ))
 
-        with sqlite3.connect(app.config["DATABASE"]) as db:
-
-            db.execute("""
-                INSERT INTO users
-                (name, email, password, role)
-
-                VALUES (?, ?, ?, 'teacher')
-
-            """, (
-                name,
-                email,
-                generate_password_hash(password)
-            ))
+        db.commit()
 
         click.echo(
             "Teacher account created successfully!"
         )
 
-    except sqlite3.IntegrityError:
+    except Exception as error:
+        db.rollback()
 
-        click.echo(
-            "This email is already registered."
-        )
+        if is_integrity_error(error):
+            click.echo(
+                "This email is already registered."
+            )
+        else:
+            raise
 
 
 @app.route("/admin/create-teacher", methods=["GET", "POST"])
@@ -4106,7 +4262,7 @@ def enroll_student():
             db.commit()
             flash("Student enrolled successfully!", "success")
 
-        except sqlite3.IntegrityError:
+        except DATABASE_INTEGRITY_ERRORS:
             db.rollback()
             flash("This student is already enrolled in this subject.", "error")
 
@@ -4254,3 +4410,4 @@ def remove_student_subject(student_id, subject_id):
 if __name__ == "__main__":
 
     app.run(debug=True)
+
