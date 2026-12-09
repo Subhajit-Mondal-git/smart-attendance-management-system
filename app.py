@@ -5,6 +5,9 @@ import sqlite3
 import click
 import math
 import secrets
+import json
+import urllib.request
+import urllib.error
 
 from db_adapter import (
     get_database_connection,
@@ -732,21 +735,74 @@ def generate_and_send_otp(email, purpose):
 
     db.commit()
 
-    # Send OTP email
+    
+    # Send OTP email using Brevo API
     try:
-        message = Message(
-            subject="Smart Attendance - Email Verification",
-            recipients=[email],
-            body=(
+        api_key = os.environ.get("BREVO_API_KEY")
+
+        sender_email = (
+            app.config.get("MAIL_DEFAULT_SENDER")
+            or app.config.get("MAIL_USERNAME")
+        )
+
+        if isinstance(sender_email, tuple):
+            sender_email = sender_email[1]
+
+        if not api_key or not sender_email:
+            raise ValueError("Brevo API key or sender email is missing.")
+
+        payload = {
+            "sender": {
+                "name": "Smart Attendance",
+                "email": sender_email
+            },
+            "to": [
+                {"email": email}
+            ],
+            "subject": "Smart Attendance - Email Verification",
+            "textContent": (
                 f"Your Smart Attendance OTP is: {otp}\n\n"
                 "This OTP expires in 5 minutes.\n"
                 "Do not share this code with anyone."
             )
+        }
+
+        request = urllib.request.Request(
+            "https://api.brevo.com/v3/smtp/email",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={
+                "accept": "application/json",
+                "api-key": api_key,
+                "content-type": "application/json"
+            },
+            method="POST"
         )
 
-        mail.send(message)
+        with urllib.request.urlopen(request, timeout=20) as response:
+            app.logger.info(
+                "Brevo email API response: %s",
+                response.status
+            )
 
         return True, "OTP sent successfully."
+
+    except Exception:
+        try:
+            db.execute("""
+                DELETE FROM email_otps
+                WHERE email = ? AND purpose = ?
+            """, (email, purpose))
+
+            db.commit()
+
+        except Exception:
+            db.rollback()
+            app.logger.exception("Failed to clean up OTP record")
+
+        app.logger.exception("Brevo OTP email sending failed")
+
+        return False, "Unable to send OTP. Please try again later."
+
 
     except Exception:
         try:
