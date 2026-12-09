@@ -167,9 +167,18 @@
             </p>
         </div>
 
-        <a href="{{ url_for('dashboard') }}" class="back-btn">
-            ← Dashboard
-        </a>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+
+            <a href="{{ url_for('admin_create_teacher') }}" class="back-btn"
+            style="background: #198754;">
+                ➕ Add Teacher
+            </a>
+
+            <a href="{{ url_for('dashboard') }}" class="back-btn">
+                ← Dashboard
+            </a>
+
+        </div>
     </div>
 
     <div class="table-card">

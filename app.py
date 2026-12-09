@@ -4187,6 +4187,7 @@ def create_teacher():
             raise
 
 
+
 @app.route("/admin/create-teacher", methods=["GET", "POST"])
 @role_required("admin")
 def admin_create_teacher():
@@ -4195,11 +4196,16 @@ def admin_create_teacher():
 
         name = request.form.get("name", "").strip()
         email = request.form.get("email", "").strip().lower()
+        subject = request.form.get("subject", "").strip()
         password = request.form.get("password", "")
         confirm_password = request.form.get("confirm_password", "")
 
-        if not name or not email or not password or not confirm_password:
+        if not name or not email or not subject or not password or not confirm_password:
             flash("Please fill in all fields.", "error")
+            return redirect(url_for("admin_create_teacher"))
+
+        if len(subject) > 100:
+            flash("Subject name cannot exceed 100 characters.", "error")
             return redirect(url_for("admin_create_teacher"))
 
         if len(password) < 8:
@@ -4212,28 +4218,61 @@ def admin_create_teacher():
 
         db = get_db()
 
-        existing_user = db.execute(
-            "SELECT id FROM users WHERE email = ?",
-            (email,)
-        ).fetchone()
+        try:
+            db.execute("BEGIN")
 
-        if existing_user:
-            flash("This email is already registered.", "error")
+            existing_user = db.execute(
+                "SELECT id FROM users WHERE email = ?",
+                (email,)
+            ).fetchone()
+
+            if existing_user:
+                db.rollback()
+                flash("This email is already registered.", "error")
+                return redirect(url_for("admin_create_teacher"))
+
+            # Create teacher account
+            db.execute("""
+                INSERT INTO users (name, email, password, role, subject)
+                VALUES (?, ?, ?, 'teacher', ?)
+            """, (
+                name,
+                email,
+                generate_password_hash(password),
+                subject
+            ))
+
+            # Get the newly created teacher ID
+            teacher = db.execute("""
+                SELECT id FROM users
+                WHERE email = ? AND role = 'teacher'
+            """, (email,)).fetchone()
+
+            teacher_id = teacher["id"]
+
+            # Save teaching subject
+            db.execute("""
+                INSERT INTO subjects (name, teacher_id)
+                VALUES (?, ?)
+                ON CONFLICT (name, teacher_id) DO NOTHING
+            """, (subject, teacher_id))
+
+            db.commit()
+
+            flash(
+                "Teacher account created successfully!",
+                "success"
+            )
+
             return redirect(url_for("admin_create_teacher"))
 
-        db.execute("""
-            INSERT INTO users (name, email, password, role)
-            VALUES (?, ?, ?, 'teacher')
-        """, (
-            name,
-            email,
-            generate_password_hash(password)
-        ))
-
-        db.commit()
-
-        flash("Teacher account created successfully!", "success")
-        return redirect(url_for("admin_create_teacher"))
+        except DATABASE_ERRORS:
+            db.rollback()
+            flash(
+                "Unable to create teacher account. Please try again.",
+                "error"
+            )
+            return redirect(url_for("admin_create_teacher"))
 
     return render_template("admin_create_teacher.html")
 
