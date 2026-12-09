@@ -4083,6 +4083,7 @@ def toggle_teacher_status(teacher_id):
 
 
 
+
 @app.route("/super-admin/student-management")
 @role_required("super_admin")
 def super_admin_student_management():
@@ -4095,11 +4096,7 @@ def super_admin_student_management():
             name,
             roll_number,
             email,
-            datetime(
-                created_at,
-                '+5 hours',
-                '+30 minutes'
-            ) AS created_at
+            created_at
         FROM users
         WHERE role = 'student'
         ORDER BY id DESC
