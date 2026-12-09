@@ -105,6 +105,8 @@ def get_database_connection(database_url, sqlite_path):
 
     if parsed.hostname not in ("localhost", "127.0.0.1"):
         ssl_context = ssl.create_default_context()
+        ssl_context.check_hostname = False
+        ssl_context.verify_mode = ssl.CERT_NONE
 
     connection = pg8000.dbapi.connect(
         user=unquote(parsed.username or ""),
