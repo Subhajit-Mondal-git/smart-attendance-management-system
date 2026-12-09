@@ -2730,6 +2730,7 @@ def create_student():
 # 11. STUDENT MANAGEMENT
 # ==================================================
 
+
 @app.route("/students")
 @role_required("teacher")
 def students():
@@ -2742,19 +2743,10 @@ def students():
             name,
             roll_number,
             email,
-
-            datetime(
-                created_at,
-                '+5 hours',
-                '+30 minutes'
-            ) AS created_at
-
+            created_at
         FROM users
-
         WHERE role = 'student'
-
         ORDER BY id DESC
-
     """).fetchall()
 
     return render_template(
@@ -2762,7 +2754,6 @@ def students():
         students=student_list,
         total_students=len(student_list)
     )
-
 
 # ==================================================
 # 12. EDIT STUDENT
